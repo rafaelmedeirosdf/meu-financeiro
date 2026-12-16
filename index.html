@@ -1269,8 +1269,8 @@ textarea { resize: vertical; min-height: 80px; }
 
       <p id="emp-prescritas-info" style="font-size:13px;color:var(--txt2);margin:-8px 0 16px"></p>
       <div class="card card-body" style="margin-bottom:20px">
-        <h3 class="card-title" style="margin-bottom:6px">Valor liberado x juros de cada empréstimo</h3>
-        <p style="font-size:12px;color:var(--txt3);margin-bottom:14px">Azul é o que caiu na conta. Vermelho é o juros total, total pago menos valor liberado. Cinza é empréstimo sem valor liberado cadastrado, então o juros ainda não dá para fechar.</p>
+        <h3 class="card-title" style="margin-bottom:6px">Valor financiado x juros de cada empréstimo</h3>
+        <p style="font-size:12px;color:var(--txt3);margin-bottom:14px">Azul é o valor financiado. Vermelho é o juros total, total pago menos valor financiado. Em refinanciamento ou portabilidade, o valor liberado é só o troco e a diferença para o financiado quitou dívida anterior, por isso o juros se calcula sobre o financiado. Cinza é empréstimo sem valor financiado cadastrado, então o juros ainda não dá para fechar.</p>
         <div id="emp-grafico-juros"></div>
       </div>
       <div id="emprestimos-list"></div>
@@ -1968,8 +1968,12 @@ textarea { resize: vertical; min-height: 80px; }
         </div>
         <div class="form-group"><label>Valor Total Contratado (R$)</label><input type="number" id="emp-total" placeholder="0.00" step="0.01" oninput="calcEmprestimo()"></div>
       </div>
-      <div class="form-group"><label>Valor liberado, o que caiu na conta (R$)</label><input type="number" id="emp-valor-liberado" placeholder="Ex: valor que entrou na conta" min="0" step="0.01"></div>
-      <p style="font-size:12px;color:var(--txt3);margin-top:-6px">Com o valor liberado, o programa calcula juros totais e taxa mensal estimada. Sem ele, a tela mostra falta valor liberado.</p>
+      <div class="form-row">
+        <div class="form-group"><label>Valor liberado, o que caiu na conta (R$)</label><input type="number" id="emp-valor-liberado" placeholder="Ex: valor que entrou na conta" min="0" step="0.01"></div>
+        <div class="form-group"><label>Valor financiado (R$)</label><input type="number" id="emp-valor-financiado" placeholder="Ex: valor financiado do contrato" min="0" step="0.01"></div>
+      </div>
+      <div class="form-group"><label>CET (% a.m.)</label><input type="number" id="emp-cet" placeholder="Custo efetivo total do contrato" min="0" step="0.01"></div>
+      <p style="font-size:12px;color:var(--txt3);margin-top:-6px">Juros totais é total pago menos valor financiado. Em refinanciamento, o liberado é só o troco. Sem valor financiado, a tela mostra falta valor financiado.</p>
       <div class="form-row-3">
         <div class="form-group"><label>Taxa Juros (% a.m.)</label><input type="number" id="emp-taxa" placeholder="0.00" step="0.01"></div>
         <div class="form-group"><label>Nº Parcelas</label><input type="number" id="emp-parcelas" placeholder="48" min="1" oninput="calcEmprestimo()"></div>
@@ -3124,6 +3128,8 @@ window.abrirEmprestimo = (d=null) => {
   $('emp-vparcela').value   = d?.valorParcela||''; $('emp-dia-venc').value  = d?.diaVenc||'';
   $('emp-credor').value     = d?.credor||'';
   $('emp-valor-liberado').value = d?.valorLiberado||'';
+  $('emp-valor-financiado').value = d?.valorFinanciado||'';
+  $('emp-cet').value = d?.cet||'';
   $('emp-onde-desconta').value = d?.ondeDesconta||'';
   $('emp-situacao').value   = d?.situacao||'ativa';
   $('emp-parcelas-restantes').value = (d?.parcelasRestantes ?? '');
@@ -3142,7 +3148,7 @@ window.salvarEmprestimo = async () => {
   try {
     const p = { descricao:desc, tipo:$('emp-tipo').value, total:parseFloat($('emp-total').value)||0,
       taxa:parseFloat($('emp-taxa').value)||0, parcelas:parseInt($('emp-parcelas').value)||0,
-      valorParcela:parseFloat($('emp-vparcela').value)||0, valorLiberado:parseFloat($('emp-valor-liberado').value)||0, diaVenc:$('emp-dia-venc').value === '' ? null : parseInt($('emp-dia-venc').value),
+      valorParcela:parseFloat($('emp-vparcela').value)||0, valorLiberado:parseFloat($('emp-valor-liberado').value)||0, valorFinanciado:parseFloat($('emp-valor-financiado').value)||0, cet:parseFloat($('emp-cet').value)||0, diaVenc:$('emp-dia-venc').value === '' ? null : parseInt($('emp-dia-venc').value),
       credor:$('emp-credor').value.trim(), ondeDesconta:$('emp-onde-desconta').value,
       situacao:$('emp-situacao').value||'ativa',
       parcelasRestantes: $('emp-parcelas-restantes').value === '' ? null : parseInt($('emp-parcelas-restantes').value),
@@ -3186,10 +3192,12 @@ function jurosEmprestimo(e) {
   const n = +e.parcelas || 0;
   const totalPago = parcela * n;
   let liberado = +e.valorLiberado || 0;
-  if (!liberado && +e.total > 0 && totalPago > 0 && Math.abs(+e.total - totalPago) > 0.01) liberado = +e.total;
-  const juros = liberado > 0 && totalPago > 0 ? totalPago - liberado : null;
-  const taxaEst = liberado > 0 ? taxaMensalEstimada(liberado, parcela, n) : null;
-  return { parcela, n, totalPago, liberado, juros, taxaEst };
+  let financiado = +e.valorFinanciado || 0;
+  if (!financiado && +e.total > 0 && totalPago > 0 && Math.abs(+e.total - totalPago) > 0.01) financiado = +e.total;
+  if (!liberado && financiado > 0 && !(+e.valorFinanciado > 0)) liberado = financiado;
+  const juros = financiado > 0 && totalPago > 0 ? totalPago - financiado : null;
+  const taxaEst = financiado > 0 ? taxaMensalEstimada(financiado, parcela, n) : null;
+  return { parcela, n, totalPago, liberado, financiado, juros, taxaEst, cet: +e.cet || 0 };
 }
 function renderEmprestimos() {
   const contam     = Emps.filter(dividaConta);
@@ -3217,12 +3225,12 @@ function renderEmprestimos() {
     graf.innerHTML = comParcela.length ? comParcela.map(e => {
       const j = jurosEmprestimo(e);
       const largura = (j.totalPago / maiorPago * 100).toFixed(1);
-      const segmentos = j.liberado > 0
-        ? `<div title="Liberado: ${BRL(j.liberado)}" style="width:${(j.liberado / j.totalPago * 100).toFixed(2)}%;background:#3B82F6;height:100%"></div><div title="Juros: ${BRL(j.juros)}" style="width:${(Math.max(j.juros,0) / j.totalPago * 100).toFixed(2)}%;background:#EF4444;height:100%"></div>`
-        : `<div title="Falta valor liberado" style="width:100%;background:#9CA3AF;height:100%"></div>`;
-      const detalhe = j.liberado > 0
-        ? `liberado ${BRL(j.liberado)} · juros ${BRL(j.juros)} · taxa estimada ${PCT(j.taxaEst)} a.m.`
-        : `falta valor liberado · total pago ${BRL(j.totalPago)}`;
+      const segmentos = j.financiado > 0
+        ? `<div title="Financiado: ${BRL(j.financiado)}" style="width:${(j.financiado / j.totalPago * 100).toFixed(2)}%;background:#3B82F6;height:100%"></div><div title="Juros: ${BRL(j.juros)}" style="width:${(Math.max(j.juros,0) / j.totalPago * 100).toFixed(2)}%;background:#EF4444;height:100%"></div>`
+        : `<div title="Falta valor financiado" style="width:100%;background:#9CA3AF;height:100%"></div>`;
+      const detalhe = j.financiado > 0
+        ? `liberado ${BRL(j.liberado)} · financiado ${BRL(j.financiado)} · juros ${BRL(j.juros)} · taxa do contrato ${PCT(e.taxa)} a.m.${j.cet ? ` · CET ${PCT(j.cet)} a.m.` : ''}`
+        : `falta valor financiado · total pago ${BRL(j.totalPago)}`;
       return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:4px"><span>${escHtml(e.descricao)}</span><strong>${BRL(j.totalPago)}</strong></div><div style="display:flex;background:var(--bg2,#eee);border-radius:6px;height:20px;overflow:hidden;width:${largura}%">${segmentos}</div><div style="font-size:12px;color:var(--txt3);margin-top:3px">${detalhe}</div></div>`;
     }).join('') : '<p style="font-size:13px;color:var(--txt3)">Nenhum empréstimo com parcela cadastrada.</p>';
   }
@@ -3251,7 +3259,7 @@ function renderEmprestimos() {
         ${e.ondeDesconta ? `<span>💳 Desconta: <strong>${ONDE_DESCONTA[e.ondeDesconta]||escHtml(e.ondeDesconta)}</strong></span>` : ''}
         ${Cs.find(c=>c.id===e.contaDeb)?`<span>🏦 Débito: <strong>${escHtml(Cs.find(c=>c.id===e.contaDeb)?.nome)}</strong></span>`:''}
       </div>
-      ${(() => { const j = jurosEmprestimo(e); return j.totalPago > 0 ? `<div style="font-size:12px;color:var(--txt2);margin-top:10px;line-height:1.7">💰 Valor liberado: <strong>${j.liberado > 0 ? BRL(j.liberado) : 'falta valor liberado'}</strong> · Total pago (${j.n}x ${BRL(j.parcela)}): <strong>${BRL(j.totalPago)}</strong>${j.juros !== null ? ` · Juros totais: <strong style="color:var(--vermelho)">${BRL(j.juros)}</strong> · Taxa mensal estimada: <strong>${PCT(j.taxaEst)} a.m.</strong>` : ' · Juros e taxa: sem valor liberado não dá para fechar'}</div>` : ''; })()}
+      ${(() => { const j = jurosEmprestimo(e); return j.totalPago > 0 ? `<div style="font-size:12px;color:var(--txt2);margin-top:10px;line-height:1.7">💰 Valor liberado: <strong>${j.liberado > 0 ? BRL(j.liberado) : 'falta valor liberado'}</strong> · Valor financiado: <strong>${j.financiado > 0 ? BRL(j.financiado) : 'falta valor financiado'}</strong> · Total pago (${j.n}x ${BRL(j.parcela)}): <strong>${BRL(j.totalPago)}</strong>${j.juros !== null ? ` · Juros totais: <strong style="color:var(--vermelho)">${BRL(j.juros)}</strong> · Taxa do contrato: <strong>${PCT(e.taxa)} a.m.</strong>${j.cet ? ` · CET: <strong>${PCT(j.cet)} a.m.</strong>` : ''}` : ' · Juros: sem valor financiado não dá para fechar'}</div>` : ''; })()}
       <div style="display:flex;gap:6px;margin-top:14px">
         <button class="btn btn-outline btn-sm" onclick="editarEmprestimo('${e.id}')">✏️ Editar</button>
         <button class="btn btn-danger btn-sm" onclick="excluirEmprestimo('${e.id}')">🗑️</button>
