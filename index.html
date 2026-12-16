@@ -1466,8 +1466,15 @@ textarea { resize: vertical; min-height: 80px; }
           <p style="font-size:12px;color:var(--txt2);line-height:1.7">Estimativa bruta, sem INSS e sem IRRF. Consignados podem ser descontados da rescisão dentro do limite legal. No acordo não há seguro-desemprego, o aviso indenizado é pela metade, a multa do FGTS é de 20% e o saque é de até 80% do saldo. O valor final é o do TRCT da empresa.</p>
         </div>
       </div>
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 class="card-title" style="margin-bottom:14px">Gráficos</h3>
+        <div id="resc-grafico-totais"></div>
+        <h4 style="margin:20px 0 10px;font-size:14px">Composição de cada total por verba</h4>
+        <div id="resc-grafico-composicao"></div>
+        <div id="resc-legenda" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:var(--txt2)"></div>
+      </div>
       <div class="card card-body">
-        <h3 class="card-title" style="margin-bottom:14px">Item a item</h3>
+        <h3 class="card-title" style="margin-bottom:14px">Item a item, com a fórmula de cada verba</h3>
         <div class="table-wrap"><table class="irpf-table" id="resc-tabela"></table></div>
         <p style="font-size:12px;color:var(--txt3);margin-top:12px;line-height:1.7">O aviso prévio indenizado projeta o tempo de serviço para 13º e férias proporcionais, integral na demissão e pela metade no acordo. Fração de mês com 15 dias ou mais conta como mês inteiro.</p>
       </div>
@@ -2490,16 +2497,34 @@ window.calcRescisao = () => {
   $('resc-total-aco').textContent = BRL(r.acordo.total);
   $('resc-diferenca').textContent = BRL(r.diferenca);
   $('resc-aviso-info').textContent = `Aviso prévio de ${r.avisoDias} dias (${r.anos} ano${r.anos === 1 ? '' : 's'} completo${r.anos === 1 ? '' : 's'} de empresa). No acordo, metade: ${r.acordo.diasAviso} dias.`;
-  const linha = (nome, d, a) => `<tr><td>${nome}</td><td>${BRL(d)}</td><td>${BRL(a)}</td></tr>`;
-  $('resc-tabela').innerHTML = `<tr><th>Item</th><th>Demissão sem justa causa</th><th>Acordo art. 484-A</th></tr>`
-    + linha('Saldo de salário do mês', r.demissao.saldoSalario, r.acordo.saldoSalario)
-    + linha(`Aviso prévio indenizado (${r.demissao.diasAviso} dias / ${r.acordo.diasAviso} dias)`, r.demissao.aviso, r.acordo.aviso)
-    + linha(`13º proporcional (${r.demissao.meses13}/12 / ${r.acordo.meses13}/12, menos 1ª parcela já paga)`, r.demissao.decimo, r.acordo.decimo)
-    + linha(`Férias proporcionais + 1/3 (${r.demissao.mesesFerias}/12 / ${r.acordo.mesesFerias}/12)`, r.demissao.feriasProp, r.acordo.feriasProp)
-    + linha('Férias vencidas + 1/3', r.demissao.feriasVenc, r.acordo.feriasVenc)
-    + linha('Saque do FGTS (100% / até 80%)', r.demissao.saqueFgts, r.acordo.saqueFgts)
-    + linha('Multa do FGTS (40% / 20%)', r.demissao.multaFgts, r.acordo.multaFgts)
-    + `<tr><td><strong>Total bruto estimado</strong></td><td><strong>${BRL(r.demissao.total)}</strong></td><td><strong>${BRL(r.acordo.total)}</strong></td></tr>`;
+  const rem = +$('resc-rem').value || 0;
+  const fgts = +$('resc-fgts').value || 0;
+  const diasMes = parseData('resc-data') ? Math.min(parseData('resc-data').getDate(), 30) : 0;
+  const linha = (nome, formula, d, a) => `<tr><td>${nome}</td><td style="color:var(--txt3);font-size:12px">${formula}</td><td>${BRL(d)}</td><td>${BRL(a)}</td></tr>`;
+  $('resc-tabela').innerHTML = `<tr><th>Item</th><th>Fórmula</th><th>Demissão sem justa causa</th><th>Acordo art. 484-A</th></tr>`
+    + linha('Saldo de salário do mês', `${BRL(rem)} ÷ 30 × ${diasMes} dias`, r.demissao.saldoSalario, r.acordo.saldoSalario)
+    + linha('Aviso prévio indenizado', `${BRL(rem)} ÷ 30 × ${r.demissao.diasAviso} dias; no acordo, metade, ${r.acordo.diasAviso} dias`, r.demissao.aviso, r.acordo.aviso)
+    + linha('13º proporcional', `${BRL(rem)} × ${r.demissao.meses13}/12 e × ${r.acordo.meses13}/12, menos ${BRL(+$('resc-13paga').value || 0)} já recebidos`, r.demissao.decimo, r.acordo.decimo)
+    + linha('Férias proporcionais + 1/3', `${BRL(rem)} × ${r.demissao.mesesFerias}/12 e × ${r.acordo.mesesFerias}/12, mais 1/3`, r.demissao.feriasProp, r.acordo.feriasProp)
+    + linha('Férias vencidas + 1/3', `${BRL(rem)} ÷ 30 × ${+$('resc-ferias-venc').value || 0} dias, mais 1/3`, r.demissao.feriasVenc, r.acordo.feriasVenc)
+    + linha('Saque do FGTS', `${BRL(fgts)} × 100% na demissão; × 80% no acordo`, r.demissao.saqueFgts, r.acordo.saqueFgts)
+    + linha('Multa do FGTS', `${BRL(fgts)} × 40% na demissão; × 20% no acordo`, r.demissao.multaFgts, r.acordo.multaFgts)
+    + `<tr><td><strong>Total bruto estimado</strong></td><td></td><td><strong>${BRL(r.demissao.total)}</strong></td><td><strong>${BRL(r.acordo.total)}</strong></td></tr>`;
+  const maior = Math.max(r.demissao.total, r.acordo.total, 1);
+  const barraTotal = (nome, valor, cor) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(valor)}</strong></div><div style="background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden"><div style="width:${(valor / maior * 100).toFixed(1)}%;background:${cor};height:100%"></div></div></div>`;
+  $('resc-grafico-totais').innerHTML = barraTotal('Demissão sem justa causa', r.demissao.total, 'var(--verde)') + barraTotal('Acordo art. 484-A', r.acordo.total, 'var(--laranja)');
+  const verbas = [
+    ['Saldo de salário', '#3B82F6', r.demissao.saldoSalario, r.acordo.saldoSalario],
+    ['Aviso prévio', '#22C55E', r.demissao.aviso, r.acordo.aviso],
+    ['13º proporcional', '#F59E0B', r.demissao.decimo, r.acordo.decimo],
+    ['Férias proporcionais + 1/3', '#A855F7', r.demissao.feriasProp, r.acordo.feriasProp],
+    ['Férias vencidas + 1/3', '#EC4899', r.demissao.feriasVenc, r.acordo.feriasVenc],
+    ['Saque FGTS', '#06B6D4', r.demissao.saqueFgts, r.acordo.saqueFgts],
+    ['Multa FGTS', '#EF4444', r.demissao.multaFgts, r.acordo.multaFgts]
+  ];
+  const empilhada = (nome, total, idx) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(total)}</strong></div><div style="display:flex;background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden;width:${(total / maior * 100).toFixed(1)}%">${verbas.filter(v => v[idx] > 0).map(v => `<div title="${v[0]}: ${BRL(v[idx])}" style="width:${(v[idx] / Math.max(total, 1) * 100).toFixed(2)}%;background:${v[1]};height:100%"></div>`).join('')}</div></div>`;
+  $('resc-grafico-composicao').innerHTML = empilhada('Demissão sem justa causa', r.demissao.total, 2) + empilhada('Acordo art. 484-A', r.acordo.total, 3);
+  $('resc-legenda').innerHTML = verbas.map(v => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${v[1]};vertical-align:-1px;margin-right:5px"></span>${v[0]}: ${BRL(v[2])} / ${BRL(v[3])}</span>`).join('');
 };
 
 /* ─── NAVEGAÇÃO ────────────────────────────────────────── */
