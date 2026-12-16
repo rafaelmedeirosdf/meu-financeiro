@@ -953,6 +953,8 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="sb-section">
       <div class="sb-section-label">Principal</div>
       <div class="nav-item active" onclick="go('resumo')"><span class="nav-icon">📊</span> Resumo</div>
+      <div class="nav-item" onclick="go('contasapagar')"><span class="nav-icon">🧾</span> Contas a Pagar</div>
+      <div class="nav-item" onclick="go('emprestimos')"><span class="nav-icon">🏛️</span> Dívidas</div>
       <div class="nav-item" onclick="go('transacoes')"><span class="nav-icon">↕️</span> Transações</div>
       <div class="nav-item" onclick="go('contas')"><span class="nav-icon">🏦</span> Contas</div>
       <div class="nav-item" onclick="go('cartoes')"><span class="nav-icon">💳</span> Cartões</div>
@@ -961,18 +963,17 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="sb-section">
       <div class="sb-section-label">Planejar</div>
       <div class="nav-item" onclick="go('orcamentos')"><span class="nav-icon">🎯</span> Orçamentos</div>
-      <div class="nav-item" onclick="go('emprestimos')"><span class="nav-icon">🏛️</span> Empréstimos</div>
     </div>
 
     <div class="sb-section">
       <div class="sb-section-label">Analisar</div>
-      <div class="nav-item" onclick="go('graficos')"><span class="nav-icon">📈</span> Gráficos</div>
       <div class="nav-item" onclick="go('categorias')"><span class="nav-icon">🏷️</span> Categorias</div>
       <div class="nav-item" onclick="go('calendario')"><span class="nav-icon">📅</span> Calendário</div>
     </div>
 
     <div class="sb-section">
       <div class="sb-section-label">Ferramentas</div>
+      <div class="nav-item" onclick="go('graficos')"><span class="nav-icon">📈</span> Gráficos</div>
       <div class="nav-item" onclick="go('simuladorir')"><span class="nav-icon">🧮</span> Simulador IRPF</div>
       <div class="nav-item" onclick="go('extrator')"><span class="nav-icon">📄</span> Leitor Contracheque</div>
       <div class="nav-item" onclick="go('configuracoes')"><span class="nav-icon">⚙️</span> Configurações</div>
@@ -1004,6 +1005,34 @@ textarea { resize: vertical; min-height: 80px; }
           <button class="btn btn-ghost btn-sm" onclick="mesNav(-1)">◀ Anterior</button>
           <button class="btn btn-ghost btn-sm" onclick="mesNav(1)">Próximo ▶</button>
           <button class="btn btn-primary" onclick="openModal('modal-transacao')">+ Transação</button>
+        </div>
+      </div>
+
+      <!-- Fase 1: as 4 perguntas do mês -->
+      <div class="grid grid-4" style="margin-bottom:20px">
+        <div class="kpi-card" style="border-left-color:var(--verde)">
+          <span class="kpi-icon">💰</span>
+          <div class="kpi-label">Entra no mês</div>
+          <div class="kpi-value text-verde" id="fase1-entra">R$ 0,00</div>
+          <div class="kpi-sub">Receitas lançadas no mês exibido</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--laranja)">
+          <span class="kpi-icon">🔒</span>
+          <div class="kpi-label">Já comprometido</div>
+          <div class="kpi-value" style="color:var(--laranja-m)" id="fase1-comprometido">R$ 0,00</div>
+          <div class="kpi-sub" id="fase1-comprometido-sub">Parcelas das dívidas que contam + contas a pagar pendentes do mês</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--amarelo)">
+          <span class="kpi-icon">🧾</span>
+          <div class="kpi-label">Vence nos próximos 7 dias</div>
+          <div class="kpi-value" style="color:var(--amarelo)" id="fase1-vence7">R$ 0,00</div>
+          <div class="kpi-sub" id="fase1-vence7-sub">Contas a pagar de hoje até 7 dias</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--azul)">
+          <span class="kpi-icon">🆓</span>
+          <div class="kpi-label">Sobra livre</div>
+          <div class="kpi-value" id="fase1-sobra">R$ 0,00</div>
+          <div class="kpi-sub">Entra no mês menos o já comprometido</div>
         </div>
       </div>
 
@@ -1070,6 +1099,50 @@ textarea { resize: vertical; min-height: 80px; }
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- ══ CONTAS A PAGAR ══ -->
+    <div id="view-contasapagar" class="view">
+      <div class="view-header">
+        <div>
+          <div class="view-title">Contas a Pagar</div>
+          <div class="view-subtitle">O que vence, o que já venceu e o que já foi pago neste mês</div>
+        </div>
+        <button class="btn btn-primary" onclick="abrirContaPagar()">+ Nova Conta a Pagar</button>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:20px">
+        <div class="kpi-card" style="border-left-color:var(--vermelho)">
+          <div class="kpi-label">Vencidas</div>
+          <div class="kpi-value text-vermelho" id="cap-vencidas">R$ 0,00</div>
+          <div class="kpi-sub" id="cap-vencidas-sub">Nenhuma vencida</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--amarelo)">
+          <div class="kpi-label">Próximos 7 dias</div>
+          <div class="kpi-value" style="color:var(--amarelo)" id="cap-7dias">R$ 0,00</div>
+          <div class="kpi-sub" id="cap-7dias-sub">De hoje até 7 dias</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--azul)">
+          <div class="kpi-label">Total do mês</div>
+          <div class="kpi-value text-azul" id="cap-mes">R$ 0,00</div>
+          <div class="kpi-sub">Pendentes e pagas com vencimento neste mês</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Descrição</th><th>Categoria</th><th>Vencimento</th>
+                <th>Situação</th><th style="text-align:right">Valor</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cap-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--txt3);margin-top:10px">A lista mostra todas as pendentes e as pagas deste mês, na ordem do vencimento. Conta mensal marcada como paga cria sozinha a do mês seguinte.</p>
     </div>
 
     <!-- ══ TRANSAÇÕES ══ -->
@@ -1168,10 +1241,10 @@ textarea { resize: vertical; min-height: 80px; }
     <div id="view-emprestimos" class="view">
       <div class="view-header">
         <div>
-          <div class="view-title">Empréstimos</div>
-          <div class="view-subtitle">Financiamentos e créditos contratados</div>
+          <div class="view-title">Dívidas</div>
+          <div class="view-subtitle">Empréstimos, consignados e financiamentos, com a situação de cada um</div>
         </div>
-        <button class="btn btn-primary" onclick="openModal('modal-emprestimo')">+ Novo Empréstimo</button>
+        <button class="btn btn-primary" onclick="abrirEmprestimo()">+ Nova Dívida</button>
       </div>
 
       <div class="grid grid-4" style="margin-bottom:20px">
@@ -1193,6 +1266,7 @@ textarea { resize: vertical; min-height: 80px; }
         </div>
       </div>
 
+      <p id="emp-prescritas-info" style="font-size:13px;color:var(--txt2);margin:-8px 0 16px"></p>
       <div id="emprestimos-list"></div>
     </div>
 
@@ -1237,7 +1311,10 @@ textarea { resize: vertical; min-height: 80px; }
           <div class="view-title">Categorias</div>
           <div class="view-subtitle">Personalize suas categorias de despesas e receitas</div>
         </div>
-        <button class="btn btn-primary" onclick="openModal('modal-categoria')">+ Nova Categoria</button>
+        <div class="view-actions">
+          <button class="btn btn-outline" onclick="adicionarCategoriasSugeridas()">Adicionar categorias sugeridas</button>
+          <button class="btn btn-primary" onclick="openModal('modal-categoria')">+ Nova Categoria</button>
+        </div>
       </div>
 
       <div class="grid grid-2">
@@ -1597,11 +1674,52 @@ textarea { resize: vertical; min-height: 80px; }
         <div class="form-group"><label>Categoria</label><select id="t-categoria"></select></div>
         <div class="form-group"><label>Conta</label><select id="t-conta"></select></div>
       </div>
+      <div class="form-group">
+        <label>Repete todo mês?</label>
+        <select id="t-recorrencia">
+          <option value="nenhuma">Não repete</option>
+          <option value="mensal">Sim, mensal</option>
+        </select>
+      </div>
       <div class="form-group"><label>Observações</label><textarea id="t-obs" placeholder="Notas adicionais (opcional)..." rows="2"></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-transacao')">Cancelar</button>
       <button class="btn btn-primary" onclick="salvarTransacao()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Conta a Pagar -->
+<div id="modal-contapagar" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-contapagar-titulo">Nova Conta a Pagar</h2>
+      <button class="modal-close" onclick="closeModal('modal-contapagar')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cap-id">
+      <div class="form-group"><label>Descrição *</label><input type="text" id="cap-descricao" placeholder="Ex: Condomínio, Internet, Energia..."></div>
+      <div class="form-row">
+        <div class="form-group"><label>Valor (R$) *</label><input type="number" id="cap-valor" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="form-group"><label>Vencimento *</label><input type="date" id="cap-data"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Categoria</label><select id="cap-categoria"></select></div>
+        <div class="form-group"><label>Conta</label><select id="cap-conta"></select></div>
+      </div>
+      <div class="form-group">
+        <label>Repete todo mês?</label>
+        <select id="cap-recorrencia">
+          <option value="nenhuma">Não repete</option>
+          <option value="mensal">Sim, mensal</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="cap-obs" placeholder="Notas adicionais (opcional)..." rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-contapagar')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarContaPagar()">💾 Salvar</button>
     </div>
   </div>
 </div>
@@ -1774,7 +1892,7 @@ textarea { resize: vertical; min-height: 80px; }
 <div id="modal-emprestimo" class="modal-overlay" role="dialog">
   <div class="modal">
     <div class="modal-header">
-      <h2 class="modal-title" id="modal-emprestimo-titulo">Novo Empréstimo</h2>
+      <h2 class="modal-title" id="modal-emprestimo-titulo">Nova Dívida</h2>
       <button class="modal-close" onclick="closeModal('modal-emprestimo')">×</button>
     </div>
     <div class="modal-body">
@@ -1801,7 +1919,34 @@ textarea { resize: vertical; min-height: 80px; }
         <div class="form-group"><label>Conta Crédito (entrada)</label><select id="emp-conta-cred"></select></div>
         <div class="form-group"><label>Conta Débito Parcelas</label><select id="emp-conta-deb"></select></div>
       </div>
-      <div class="form-group"><label>Dia de Vencimento</label><input type="number" id="emp-dia-venc" placeholder="10" min="1" max="31"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Credor (quem cobra)</label><input type="text" id="emp-credor" placeholder="Ex: nome do banco ou financeira"></div>
+        <div class="form-group">
+          <label>Onde desconta</label>
+          <select id="emp-onde-desconta">
+            <option value="">Não informado</option>
+            <option value="contracheque">No contracheque</option>
+            <option value="conta">Na conta</option>
+            <option value="boleto">Boleto</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Situação</label>
+          <select id="emp-situacao">
+            <option value="ativa">Ativa</option>
+            <option value="vencida">Vencida</option>
+            <option value="negociacao">Em negociação</option>
+            <option value="prescrita">Prescrita a confirmar</option>
+            <option value="quitada">Quitada</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Parcelas restantes</label><input type="number" id="emp-parcelas-restantes" placeholder="Ex: 36" min="0"></div>
+        <div class="form-group"><label>Dia de Vencimento</label><input type="number" id="emp-dia-venc" placeholder="10" min="1" max="31"></div>
+      </div>
+      <p style="font-size:12px;color:var(--txt3)">Dívida prescrita a confirmar não entra no valor comprometido do mês. Quitada não entra em nenhum total.</p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-emprestimo')">Cancelar</button>
@@ -1965,6 +2110,68 @@ const col = n  => collection(db,'usuarios',uid,n);
 const hoje = () => new Date().toISOString().split('T')[0];
 const mesStr = m => `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`;
 
+/* FASE1-LOGICA-INICIO
+   Lógica pura da Fase 1: sem DOM e sem Firebase, para poder
+   testar os cálculos isolados. Datas sempre em texto AAAA-MM-DD. */
+function hojeLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function parseDataLocal(txt) {
+  if (!txt || typeof txt !== 'string') return null;
+  const m = txt.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3]);
+}
+function diffDias(dataTxt, hojeTxt) {
+  const a = parseDataLocal(dataTxt), b = parseDataLocal(hojeTxt);
+  if (!a || !b) return null;
+  return Math.round((a - b) / 86400000);
+}
+/* Próximo mês no mesmo dia, ajustando fim de mês:
+   31/01 vira 28/02 (ou 29/02 em ano bissexto). */
+function proximaDataMensal(dataTxt) {
+  const d = parseDataLocal(dataTxt);
+  if (!d) return dataTxt;
+  const ano = d.getFullYear(), mes = d.getMonth() + 1, dia = d.getDate();
+  const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+  const nd = new Date(ano, mes, Math.min(dia, ultimoDia));
+  return `${nd.getFullYear()}-${String(nd.getMonth()+1).padStart(2,'0')}-${String(nd.getDate()).padStart(2,'0')}`;
+}
+/* Situação da dívida. Registro antigo sem situação conta como ativa.
+   Só ativa, vencida e em negociação entram no comprometido. */
+function situacaoDivida(e) { return (e && e.situacao) || 'ativa'; }
+function dividaConta(e) { return ['ativa','vencida','negociacao'].includes(situacaoDivida(e)); }
+function situacaoContaPagar(t, hojeTxt) {
+  if (t.status === 'efetivada') return { chave:'paga',    label:'Paga',       classe:'badge-verde' };
+  const dd = diffDias(t.data, hojeTxt);
+  if (dd === null)  return { chave:'proxima', label:'Próxima',    classe:'badge-azul' };
+  if (dd < 0)       return { chave:'vencida', label:'Vencida',    classe:'badge-vermelho' };
+  if (dd === 0)     return { chave:'hoje',    label:'Vence hoje', classe:'badge-amarelo' };
+  if (dd <= 3)      return { chave:'perto',   label:`Vence em ${dd} dia${dd>1?'s':''}`, classe:'badge-amarelo' };
+  return { chave:'proxima', label:'Próxima', classe:'badge-azul' };
+}
+function calcularFase1(transacoes, dividas, mesExibido, hojeTxt) {
+  const tsMes = transacoes.filter(t => (t.data || '').startsWith(mesExibido));
+  const entra = tsMes.filter(t => t.tipo === 'receita').reduce((s,t) => s + (+t.valor || 0), 0);
+  const parcelasDividas = dividas.filter(dividaConta).reduce((s,e) => s + (+e.valorParcela || 0), 0);
+  const pendentesMes = tsMes.filter(t => t.tipo === 'despesa' && t.status === 'pendente')
+                            .reduce((s,t) => s + (+t.valor || 0), 0);
+  const comprometido = parcelasDividas + pendentesMes;
+  const pendentes = transacoes.filter(t => t.tipo === 'despesa' && t.status === 'pendente');
+  const vence7 = pendentes.filter(t => { const dd = diffDias(t.data, hojeTxt); return dd !== null && dd >= 0 && dd <= 7; })
+                          .reduce((s,t) => s + (+t.valor || 0), 0);
+  const vencidas = pendentes.filter(t => { const dd = diffDias(t.data, hojeTxt); return dd !== null && dd < 0; })
+                            .reduce((s,t) => s + (+t.valor || 0), 0);
+  const qtdVence7  = pendentes.filter(t => { const dd = diffDias(t.data, hojeTxt); return dd !== null && dd >= 0 && dd <= 7; }).length;
+  const qtdVencidas = pendentes.filter(t => { const dd = diffDias(t.data, hojeTxt); return dd !== null && dd < 0; }).length;
+  return { entra, parcelasDividas, pendentesMes, comprometido, vence7, vencidas,
+           qtdVence7, qtdVencidas, sobra: entra - comprometido };
+}
+/* FASE1-LOGICA-FIM */
+
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 function toast(msg, tipo='success') {
   const el = $('toast');
   el.textContent = (tipo==='success'?'✅ ':tipo==='error'?'❌ ':'ℹ️ ') + msg;
@@ -2115,7 +2322,7 @@ async function loadAll() {
   // Empréstimos
   _unsubs.push(onSnapshot(col('emprestimos'), snap => {
     Emps = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderEmprestimos();
+    renderEmprestimos(); renderResumo();
   }));
 
   // Orçamentos
@@ -2127,7 +2334,7 @@ async function loadAll() {
   // Transações — mais frequentes, carregadas por último
   _unsubs.push(onSnapshot(query(col('transacoes'), orderBy('data','desc')), snap => {
     Ts = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderTransacoes(); renderResumo(); renderGraficos(); renderOrcamentos();
+    renderTransacoes(); renderContasAPagar(); renderResumo(); renderGraficos(); renderOrcamentos();
   }));
 
   // Funções que não dependem de dados do Firestore
@@ -2171,7 +2378,7 @@ window.go = name => {
    ─────────────────────────────────────────────────── */
 function restaurarTela() {
   const telas = [
-    'resumo','transacoes','contas','cartoes','orcamentos',
+    'resumo','contasapagar','transacoes','contas','cartoes','orcamentos',
     'emprestimos','graficos','categorias','calendario',
     'simuladorir','extrator','configuracoes'
   ];
@@ -2211,6 +2418,7 @@ window.abrirTransacao = (dados=null) => {
   $('t-valor').value       = dados?.valor || '';
   $('t-data').value        = dados?.data || hoje();
   $('t-status').value      = dados?.status || 'efetivada';
+  $('t-recorrencia').value = dados?.recorrencia || 'nenhuma';
   $('t-obs').value         = dados?.obs || '';
   if (dados?.catId)    $('t-categoria').value = dados.catId;
   if (dados?.contaId)  $('t-conta').value     = dados.contaId;
@@ -2238,7 +2446,7 @@ window.salvarTransacao = async () => {
   const p = {
     tipo, descricao:desc, valor, data, catId, catNome:cat?.nome||'',
     catCor:cat?.cor||'#94A3B8', contaId, contaNome:conta?.nome||'',
-    status, obs, atualizado: serverTimestamp()
+    status, obs, recorrencia: $('t-recorrencia').value || 'nenhuma', atualizado: serverTimestamp()
   };
   try {
     if (id) {
@@ -2302,6 +2510,120 @@ function renderTransacoes() {
       <td style="white-space:nowrap">
         <button class="btn btn-outline btn-xs" onclick="editarTransacao('${t.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="excluirTransacao('${t.id}')">🗑️</button>
+      </td></tr>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════════
+   CONTAS A PAGAR (despesa pendente na coleção transacoes)
+   ════════════════════════════════════════════════════════ */
+window.abrirContaPagar = (d=null) => {
+  $('cap-id').value          = d?.id || '';
+  $('cap-descricao').value   = d?.descricao || '';
+  $('cap-valor').value       = d?.valor || '';
+  $('cap-data').value        = d?.data || hojeLocal();
+  $('cap-recorrencia').value = d?.recorrencia || 'nenhuma';
+  $('cap-obs').value         = d?.obs || '';
+  if (d?.catId)   $('cap-categoria').value = d.catId;
+  if (d?.contaId) $('cap-conta').value     = d.contaId;
+  $('modal-contapagar-titulo').textContent = d ? 'Editar Conta a Pagar' : 'Nova Conta a Pagar';
+  openModal('modal-contapagar');
+};
+window.editarContaPagar = id => { const t = Ts.find(t => t.id === id); if (t) abrirContaPagar(t); };
+
+window.salvarContaPagar = async () => {
+  const id    = $('cap-id').value;
+  const desc  = $('cap-descricao').value.trim();
+  const valor = parseFloat($('cap-valor').value);
+  const data  = $('cap-data').value;
+  if (!desc)            { toast('Informe a descrição', 'error'); return; }
+  if (!valor || valor <= 0) { toast('Informe um valor válido', 'error'); return; }
+  if (!data)            { toast('Informe o vencimento', 'error'); return; }
+  const catId = $('cap-categoria').value, contaId = $('cap-conta').value;
+  const cat   = Cats.find(c => c.id === catId);
+  const conta = Cs.find(c => c.id === contaId);
+  const atual = id ? Ts.find(t => t.id === id) : null;
+  const p = {
+    tipo: 'despesa', descricao: desc, valor, data, catId,
+    catNome: cat?.nome || '', catCor: cat?.cor || '#94A3B8',
+    contaId, contaNome: conta?.nome || '',
+    status: atual?.status === 'efetivada' ? 'efetivada' : 'pendente',
+    recorrencia: $('cap-recorrencia').value || 'nenhuma',
+    obs: $('cap-obs').value.trim(), atualizado: serverTimestamp()
+  };
+  try {
+    if (id) { await updateDoc(doc(db,'usuarios',uid,'transacoes',id), p); toast('Conta a pagar atualizada!'); }
+    else    { p.criado = serverTimestamp(); await addDoc(col('transacoes'), p); toast('Conta a pagar salva!'); }
+    closeModal('modal-contapagar');
+  } catch(e) { toast('Erro: ' + e.message, 'error'); }
+};
+
+window.marcarPaga = async id => {
+  const t = Ts.find(t => t.id === id);
+  if (!t || t.status === 'efetivada') return;
+  try {
+    await updateDoc(doc(db,'usuarios',uid,'transacoes',id),
+      { status: 'efetivada', atualizado: serverTimestamp() });
+    if (t.recorrencia === 'mensal') {
+      const proxData = proximaDataMensal(t.data);
+      const jaExiste = Ts.some(x => x.id !== id && x.tipo === 'despesa' && x.status === 'pendente'
+        && x.data === proxData && x.descricao === t.descricao && (+x.valor || 0) === (+t.valor || 0));
+      if (!jaExiste) {
+        const { id: _ignora, criado: _c, atualizado: _a, ...resto } = t;
+        await addDoc(col('transacoes'),
+          { ...resto, data: proxData, status: 'pendente', criado: serverTimestamp(), atualizado: serverTimestamp() });
+        toast(`Paga! Próxima criada para ${proxData.split('-').reverse().join('/')}.`);
+        return;
+      }
+    }
+    toast('Conta marcada como paga!');
+  } catch(e) { toast('Erro: ' + e.message, 'error'); }
+};
+
+window.excluirContaPagar = async id => {
+  if (!confirm('Excluir esta conta a pagar?')) return;
+  await deleteDoc(doc(db,'usuarios',uid,'transacoes',id));
+  toast('Conta a pagar excluída!');
+};
+
+function renderContasAPagar() {
+  const b = $('cap-body'); if (!b) return;
+  const hj = hojeLocal(), msAtual = hj.slice(0,7);
+  const calc = calcularFase1(Ts, Emps, msAtual, hj);
+  const totalMes = Ts.filter(t => t.tipo === 'despesa' && (t.data || '').startsWith(msAtual))
+                     .reduce((s,t) => s + (+t.valor || 0), 0);
+  $('cap-vencidas').textContent = BRL(calc.vencidas);
+  $('cap-vencidas-sub').textContent = calc.qtdVencidas
+    ? `${calc.qtdVencidas} conta${calc.qtdVencidas > 1 ? 's' : ''} vencida${calc.qtdVencidas > 1 ? 's' : ''}` : 'Nenhuma vencida';
+  $('cap-7dias').textContent = BRL(calc.vence7);
+  $('cap-7dias-sub').textContent = calc.qtdVence7
+    ? `${calc.qtdVence7} conta${calc.qtdVence7 > 1 ? 's' : ''} de hoje até 7 dias` : 'Nada vence nos próximos 7 dias';
+  $('cap-mes').textContent = BRL(totalMes);
+
+  const lista = Ts.filter(t => t.tipo === 'despesa'
+      && (t.status === 'pendente' || (t.status === 'efetivada' && (t.data || '').startsWith(msAtual))))
+    .sort((a,b2) => (a.data || '').localeCompare(b2.data || ''));
+  if (!lista.length) {
+    b.innerHTML = `<tr><td colspan="6"><div class="empty-state">
+      <div class="empty-icon">🧾</div><h3>Nenhuma conta a pagar</h3>
+      <p>Clique em "+ Nova Conta a Pagar" para começar</p>
+    </div></td></tr>`; return;
+  }
+  b.innerHTML = lista.map(t => {
+    const sit = situacaoContaPagar(t, hj);
+    const dataFmt = t.data ? t.data.split('-').reverse().join('/') : '—';
+    return `<tr>
+      <td><strong>${escHtml(t.descricao)}</strong>${t.recorrencia === 'mensal' ? '<br><small style="color:var(--txt3)">🔁 mensal</small>' : ''}${t.obs ? `<br><small style="color:var(--txt3)">${escHtml(t.obs)}</small>` : ''}</td>
+      <td><span style="display:inline-flex;align-items:center;gap:5px">
+        <span class="color-dot" style="background:${t.catCor || '#94A3B8'}"></span>${escHtml(t.catNome || '—')}
+      </span></td>
+      <td>${dataFmt}</td>
+      <td><span class="badge ${sit.classe}">${sit.label}</span></td>
+      <td style="text-align:right;font-weight:700">${BRL(t.valor)}</td>
+      <td style="white-space:nowrap">
+        ${t.status === 'pendente' ? `<button class="btn btn-primary btn-xs" onclick="marcarPaga('${t.id}')">Marcar paga</button>` : ''}
+        <button class="btn btn-outline btn-xs" onclick="editarContaPagar('${t.id}')">✏️</button>
+        <button class="btn btn-danger btn-xs" onclick="excluirContaPagar('${t.id}')">🗑️</button>
       </td></tr>`;
   }).join('');
 }
@@ -2373,7 +2695,7 @@ function renderContas() {
 }
 
 function populateContas() {
-  [$('t-conta'),$('emp-conta-cred'),$('emp-conta-deb')].forEach(s => {
+  [$('t-conta'),$('cap-conta'),$('emp-conta-cred'),$('emp-conta-deb')].forEach(s => {
     if (!s) return;
     s.innerHTML = `<option value="">— Selecionar conta —</option>` +
       Cs.map(c=>`<option value="${c.id}">${TIPOS_ICO[c.tipo]||'🏦'} ${c.nome} (${BRL(c.saldo)})</option>`).join('');
@@ -2615,9 +2937,13 @@ window.abrirEmprestimo = (d=null) => {
   $('emp-tipo').value       = d?.tipo||'consignado'; $('emp-total').value      = d?.total||'';
   $('emp-taxa').value       = d?.taxa||''; $('emp-parcelas').value  = d?.parcelas||'';
   $('emp-vparcela').value   = d?.valorParcela||''; $('emp-dia-venc').value  = d?.diaVenc||'';
+  $('emp-credor').value     = d?.credor||'';
+  $('emp-onde-desconta').value = d?.ondeDesconta||'';
+  $('emp-situacao').value   = d?.situacao||'ativa';
+  $('emp-parcelas-restantes').value = (d?.parcelasRestantes ?? '');
   if(d?.contaCred) $('emp-conta-cred').value = d.contaCred;
   if(d?.contaDeb)  $('emp-conta-deb').value  = d.contaDeb;
-  $('modal-emprestimo-titulo').textContent = d?'Editar Empréstimo':'Novo Empréstimo';
+  $('modal-emprestimo-titulo').textContent = d?'Editar Dívida':'Nova Dívida';
   openModal('modal-emprestimo');
 };
 
@@ -2631,55 +2957,83 @@ window.salvarEmprestimo = async () => {
     const p = { descricao:desc, tipo:$('emp-tipo').value, total:parseFloat($('emp-total').value)||0,
       taxa:parseFloat($('emp-taxa').value)||0, parcelas:parseInt($('emp-parcelas').value)||0,
       valorParcela:parseFloat($('emp-vparcela').value)||0, diaVenc:parseInt($('emp-dia-venc').value)||10,
+      credor:$('emp-credor').value.trim(), ondeDesconta:$('emp-onde-desconta').value,
+      situacao:$('emp-situacao').value||'ativa',
+      parcelasRestantes: $('emp-parcelas-restantes').value === '' ? null : parseInt($('emp-parcelas-restantes').value),
       contaCred:$('emp-conta-cred').value, contaDeb:$('emp-conta-deb').value, atualizado:serverTimestamp() };
-    if (id) { await updateDoc(doc(db,'usuarios',uid,'emprestimos',id),p); toast('Empréstimo atualizado!'); }
-    else    { p.criado=serverTimestamp(); await addDoc(col('emprestimos'),p); toast('Empréstimo criado!'); }
+    if (id) { await updateDoc(doc(db,'usuarios',uid,'emprestimos',id),p); toast('Dívida atualizada!'); }
+    else    { p.criado=serverTimestamp(); await addDoc(col('emprestimos'),p); toast('Dívida criada!'); }
     closeModal('modal-emprestimo');
   } catch(e) { toast('Erro ao salvar: '+e.message,'error'); }
   finally { if (btn) { btn.disabled=false; btn.innerHTML='💾 Salvar'; } }
 };
 
 window.excluirEmprestimo = async id => {
-  if (!confirm('Excluir empréstimo?')) return;
+  if (!confirm('Excluir esta dívida?')) return;
   await deleteDoc(doc(db,'usuarios',uid,'emprestimos',id));
 };
 
 const TIPOS_EMP = { consignado:'📋 Consignado',pessoal:'👤 Pessoal',veiculo:'🚗 Veículo',imovel:'🏠 Imóvel' };
+const SITUACAO_EMP = {
+  ativa:      { label:'Ativa',                 classe:'badge-azul' },
+  vencida:    { label:'Vencida',               classe:'badge-vermelho' },
+  negociacao: { label:'Em negociação',         classe:'badge-amarelo' },
+  prescrita:  { label:'Prescrita a confirmar', classe:'badge-amarelo' },
+  quitada:    { label:'Quitada',               classe:'badge-verde' },
+};
+const ONDE_DESCONTA = { contracheque:'no contracheque', conta:'na conta', boleto:'boleto', outro:'outro' };
 
 function renderEmprestimos() {
-  const total  = Emps.reduce((s,e)=>s+(e.total||0),0);
-  const parcela= Emps.reduce((s,e)=>s+(e.valorParcela||0),0);
-  const taxa   = Emps.length ? Emps.reduce((s,e)=>s+(e.taxa||0),0)/Emps.length : 0;
+  const contam     = Emps.filter(dividaConta);
+  const prescritas = Emps.filter(e => situacaoDivida(e) === 'prescrita');
+  const quitadas   = Emps.filter(e => situacaoDivida(e) === 'quitada');
+  const total  = contam.reduce((s,e)=>s+(+e.total||0),0);
+  const parcela= contam.reduce((s,e)=>s+(+e.valorParcela||0),0);
+  const taxa   = contam.length ? contam.reduce((s,e)=>s+(+e.taxa||0),0)/contam.length : 0;
   $('emp-kpi-total').textContent   = BRL(total);
   $('emp-kpi-parcela').textContent = BRL(parcela);
-  $('emp-kpi-qtd').textContent     = Emps.length;
+  $('emp-kpi-qtd').textContent     = contam.length;
   $('emp-kpi-taxa').textContent    = PCT(taxa);
+  const info = $('emp-prescritas-info');
+  if (info) {
+    const partes = [];
+    if (prescritas.length) partes.push(`Prescritas a confirmar (fora do comprometido): ${prescritas.length} dívida${prescritas.length>1?'s':''}, total ${BRL(prescritas.reduce((s,e)=>s+(+e.total||0),0))}, parcela ${BRL(prescritas.reduce((s,e)=>s+(+e.valorParcela||0),0))}/mês.`);
+    if (quitadas.length) partes.push(`Quitadas: ${quitadas.length} (fora de todos os totais).`);
+    info.textContent = partes.join(' ');
+  }
 
   const l = $('emprestimos-list');
-  if (!Emps.length) { l.innerHTML=`<div class="empty-state"><div class="empty-icon">🏛️</div><h3>Nenhum empréstimo</h3><p>Registre seus financiamentos e linhas de crédito</p><button class="btn btn-primary" onclick="openModal('modal-emprestimo')">+ Novo Empréstimo</button></div>`; return; }
-  l.innerHTML = Emps.map(e => `
+  if (!Emps.length) { l.innerHTML=`<div class="empty-state"><div class="empty-icon">🏛️</div><h3>Nenhuma dívida cadastrada</h3><p>Registre consignados, empréstimos e financiamentos</p><button class="btn btn-primary" onclick="abrirEmprestimo()">+ Nova Dívida</button></div>`; return; }
+  l.innerHTML = Emps.map(e => {
+    const sit = SITUACAO_EMP[situacaoDivida(e)] || SITUACAO_EMP.ativa;
+    return `
     <div class="loan-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
         <div>
-          <div style="font-weight:700;font-size:15px">${e.descricao}</div>
-          <div style="font-size:12px;color:var(--txt3);margin-top:2px">${TIPOS_EMP[e.tipo]||e.tipo}</div>
+          <div style="font-weight:700;font-size:15px">${escHtml(e.descricao)}</div>
+          <div style="font-size:12px;color:var(--txt3);margin-top:2px">${TIPOS_EMP[e.tipo]||escHtml(e.tipo||'')}${e.credor ? ' · Credor: ' + escHtml(e.credor) : ''}</div>
         </div>
         <div style="text-align:right">
           <div style="font-weight:800;font-size:18px;color:var(--vermelho)">${BRL(e.total)}</div>
           <div style="font-size:12px;color:var(--txt3)">${e.parcelas||'?'}x de ${BRL(e.valorParcela)}</div>
+          <span class="badge ${sit.classe}" style="margin-top:4px">${sit.label}</span>
         </div>
       </div>
       <div style="display:flex;gap:20px;font-size:12px;color:var(--txt2);flex-wrap:wrap">
         <span>📊 Taxa: <strong>${PCT(e.taxa)}</strong> a.m.</span>
         <span>📅 Vence dia: <strong>${e.diaVenc||'?'}</strong></span>
-        ${Cs.find(c=>c.id===e.contaDeb)?`<span>🏦 Débito: <strong>${Cs.find(c=>c.id===e.contaDeb)?.nome}</strong></span>`:''}
+        ${e.parcelasRestantes !== null && e.parcelasRestantes !== undefined && e.parcelasRestantes !== '' ? `<span>🔢 Faltam: <strong>${e.parcelasRestantes} parcelas</strong></span>` : ''}
+        ${e.ondeDesconta ? `<span>💳 Desconta: <strong>${ONDE_DESCONTA[e.ondeDesconta]||escHtml(e.ondeDesconta)}</strong></span>` : ''}
+        ${Cs.find(c=>c.id===e.contaDeb)?`<span>🏦 Débito: <strong>${escHtml(Cs.find(c=>c.id===e.contaDeb)?.nome)}</strong></span>`:''}
       </div>
       <div style="display:flex;gap:6px;margin-top:14px">
-        <button class="btn btn-outline btn-sm" onclick="abrirEmprestimo(${JSON.stringify(e).replace(/"/g,'&quot;')})">✏️ Editar</button>
+        <button class="btn btn-outline btn-sm" onclick="editarEmprestimo('${e.id}')">✏️ Editar</button>
         <button class="btn btn-danger btn-sm" onclick="excluirEmprestimo('${e.id}')">🗑️</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
+window.editarEmprestimo = id => { const e = Emps.find(e => e.id === id); if (e) abrirEmprestimo(e); };
 
 /* ════════════════════════════════════════════════════════
    CATEGORIAS
@@ -2731,7 +3085,28 @@ function populateCategorias() {
     s.innerHTML = `<option value="">— Nenhuma —</option>` +
       Cats.map(c=>`<option value="${c.id}">${c.tipo==='receita'?'💰':'💸'} ${c.nome}</option>`).join('');
   });
+  const cap = $('cap-categoria');
+  if (cap) cap.innerHTML = `<option value="">— Nenhuma —</option>` +
+    Cats.filter(c => c.tipo === 'despesa').map(c => `<option value="${c.id}">💸 ${c.nome}</option>`).join('');
 }
+
+window.adicionarCategoriasSugeridas = async () => {
+  const sugeridas = [
+    {nome:'Condomínio', cor:'#8B5CF6'}, {nome:'Internet', cor:'#3B82F6'},
+    {nome:'Remédios', cor:'#EF4444'}, {nome:'Escola', cor:'#10B981'},
+    {nome:'Carro', cor:'#F97316'}, {nome:'Taxas de Concurso', cor:'#6366F1'},
+    {nome:'Assinaturas', cor:'#EC4899'},
+  ];
+  const existentes = new Set(Cats.filter(c => c.tipo === 'despesa')
+    .map(c => (c.nome || '').trim().toLowerCase()));
+  const faltam = sugeridas.filter(c => !existentes.has(c.nome.toLowerCase()));
+  if (!faltam.length) { toast('Todas as categorias sugeridas já existem.'); return; }
+  try {
+    await Promise.all(faltam.map(c => addDoc(col('categorias'),
+      { nome: c.nome, tipo: 'despesa', cor: c.cor, criado: serverTimestamp() })));
+    toast(`${faltam.length} categoria${faltam.length > 1 ? 's' : ''} adicionada${faltam.length > 1 ? 's' : ''}: ${faltam.map(c => c.nome).join(', ')}`);
+  } catch(e) { toast('Erro: ' + e.message, 'error'); }
+};
 
 /* ════════════════════════════════════════════════════════
    RESUMO / DASHBOARD
@@ -2754,6 +3129,21 @@ function renderResumo() {
   $('kpi-saldo').style.color     = sal>=0?'var(--verde)':'var(--vermelho)';
   $('kpi-patrimonio').textContent = BRL(pat);
   $('kpi-pat-contas').textContent = `${Cs.length} conta${Cs.length!==1?'s':''}`;
+
+  // Fase 1: entra / comprometido / vence em 7 dias / sobra livre
+  if ($('fase1-entra')) {
+    const f1 = calcularFase1(Ts, Emps, ms, hojeLocal());
+    $('fase1-entra').textContent = BRL(f1.entra);
+    $('fase1-comprometido').textContent = BRL(f1.comprometido);
+    $('fase1-comprometido-sub').textContent =
+      `Dívidas ${BRL(f1.parcelasDividas)} + contas a pagar pendentes do mês ${BRL(f1.pendentesMes)}`;
+    $('fase1-vence7').textContent = BRL(f1.vence7);
+    $('fase1-vence7-sub').textContent = f1.qtdVencidas
+      ? `E mais ${BRL(f1.vencidas)} já vencido (${f1.qtdVencidas} conta${f1.qtdVencidas>1?'s':''})`
+      : (f1.qtdVence7 ? `${f1.qtdVence7} conta${f1.qtdVence7>1?'s':''} de hoje até 7 dias` : 'Nada vence nos próximos 7 dias');
+    $('fase1-sobra').textContent = BRL(f1.sobra);
+    $('fase1-sobra').style.color = f1.sobra >= 0 ? 'var(--verde)' : 'var(--vermelho)';
+  }
 
   // Últimas 6 transações
   const tb   = $('resumo-transacoes-body');
