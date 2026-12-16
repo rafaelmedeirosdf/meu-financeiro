@@ -3220,17 +3220,17 @@ function renderEmprestimos() {
 
   const graf = $('emp-grafico-juros');
   if (graf) {
-    const comParcela = Emps.filter(e => (+e.valorParcela || 0) > 0 && (+e.parcelas || 0) > 0);
-    const maiorPago = Math.max(...comParcela.map(e => jurosEmprestimo(e).totalPago), 1);
+    const comParcela = Emps.filter(e => (+e.valorParcela || 0) > 0);
+    const maiorPago = Math.max(...comParcela.map(e => Math.max(jurosEmprestimo(e).totalPago, +e.valorParcela || 0)), 1);
     graf.innerHTML = comParcela.length ? comParcela.map(e => {
       const j = jurosEmprestimo(e);
-      const largura = (j.totalPago / maiorPago * 100).toFixed(1);
+      const largura = (Math.max(j.totalPago, j.parcela) / maiorPago * 100).toFixed(1);
       const segmentos = j.financiado > 0
         ? `<div title="Financiado: ${BRL(j.financiado)}" style="width:${(j.financiado / j.totalPago * 100).toFixed(2)}%;background:#3B82F6;height:100%"></div><div title="Juros: ${BRL(j.juros)}" style="width:${(Math.max(j.juros,0) / j.totalPago * 100).toFixed(2)}%;background:#EF4444;height:100%"></div>`
         : `<div title="Falta valor financiado" style="width:100%;background:#9CA3AF;height:100%"></div>`;
       const detalhe = j.financiado > 0
         ? `liberado ${BRL(j.liberado)} · financiado ${BRL(j.financiado)} · juros ${BRL(j.juros)} · taxa do contrato ${PCT(e.taxa)} a.m.${j.cet ? ` · CET ${PCT(j.cet)} a.m.` : ''}`
-        : `falta valor financiado · total pago ${BRL(j.totalPago)}`;
+        : `falta valor financiado${j.n ? ` · total pago ${BRL(j.totalPago)}` : ' e número de parcelas'}`;
       return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:4px"><span>${escHtml(e.descricao)}</span><strong>${BRL(j.totalPago)}</strong></div><div style="display:flex;background:var(--bg2,#eee);border-radius:6px;height:20px;overflow:hidden;width:${largura}%">${segmentos}</div><div style="font-size:12px;color:var(--txt3);margin-top:3px">${detalhe}</div></div>`;
     }).join('') : '<p style="font-size:13px;color:var(--txt3)">Nenhum empréstimo com parcela cadastrada.</p>';
   }
