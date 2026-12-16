@@ -975,6 +975,7 @@ textarea { resize: vertical; min-height: 80px; }
       <div class="sb-section-label">Ferramentas</div>
       <div class="nav-item" onclick="go('graficos')"><span class="nav-icon">📈</span> Gráficos</div>
       <div class="nav-item" onclick="go('simuladorir')"><span class="nav-icon">🧮</span> Simulador IRPF</div>
+      <div class="nav-item" onclick="go('rescisao')"><span class="nav-icon">🧾</span> Simulação de Rescisão</div>
       <div class="nav-item" onclick="go('extrator')"><span class="nav-icon">📄</span> Leitor Contracheque</div>
       <div class="nav-item" onclick="go('configuracoes')"><span class="nav-icon">⚙️</span> Configurações</div>
     </div>
@@ -1424,6 +1425,51 @@ textarea { resize: vertical; min-height: 80px; }
         <div class="table-wrap">
           <table class="irpf-table" id="ir-tabela"></table>
         </div>
+      </div>
+    </div>
+
+    <!-- ══ SIMULAÇÃO DE RESCISÃO ══ -->
+    <div id="view-rescisao" class="view">
+      <div class="view-header">
+        <div>
+          <div class="view-title">Simulação de Rescisão</div>
+          <div class="view-subtitle">Demissão sem justa causa comparada com acordo do art. 484-A da CLT. Só simulação, não entra no Resumo.</div>
+        </div>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:20px">
+        <div class="card card-body">
+          <h3 class="card-title" style="margin-bottom:18px">Dados para simular</h3>
+          <div class="form-group"><label>Remuneração mensal (R$)</label><input type="number" id="resc-rem" placeholder="0.00" min="0" step="0.01" oninput="calcRescisao()"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Data de admissão</label><input type="date" id="resc-adm" oninput="calcRescisao()"></div>
+            <div class="form-group"><label>Data da simulação</label><input type="date" id="resc-data" oninput="calcRescisao()"></div>
+          </div>
+          <div class="form-group"><label>Saldo do FGTS (R$)</label><input type="number" id="resc-fgts" placeholder="Veja no app FGTS" min="0" step="0.01" oninput="calcRescisao()"></div>
+          <p style="font-size:12px;color:var(--txt3);margin-top:-6px">Preencha o saldo pelo app FGTS. Sem esse valor, saque e multa do FGTS ficam zerados na simulação.</p>
+          <div class="form-row">
+            <div class="form-group"><label>Dias de férias vencidas</label><input type="number" id="resc-ferias-venc" value="0" min="0" max="60" oninput="calcRescisao()"></div>
+            <div class="form-group"><label>1ª parcela do 13º já recebida (R$)</label><input type="number" id="resc-13paga" placeholder="0.00" min="0" step="0.01" oninput="calcRescisao()"></div>
+          </div>
+          <p style="font-size:12px;color:var(--txt3)">Os valores ficam salvos neste navegador para a próxima vez. Nada é lançado como receita.</p>
+        </div>
+        <div class="card card-body">
+          <h3 class="card-title" style="margin-bottom:18px">Totais estimados, valores brutos</h3>
+          <div class="grid grid-2" style="margin-bottom:14px">
+            <div class="kpi-card" style="border-left-color:var(--verde)"><div class="kpi-label">Demissão sem justa causa</div><div class="kpi-value" style="font-size:20px;color:var(--verde)" id="resc-total-dem">R$ 0,00</div></div>
+            <div class="kpi-card" style="border-left-color:var(--laranja)"><div class="kpi-label">Acordo art. 484-A</div><div class="kpi-value" style="font-size:20px;color:var(--laranja-m)" id="resc-total-aco">R$ 0,00</div></div>
+          </div>
+          <div class="kpi-card" style="border-left-color:var(--azul);margin-bottom:14px">
+            <div class="kpi-label">Diferença a favor da demissão</div>
+            <div class="kpi-value" style="font-size:20px" id="resc-diferenca">R$ 0,00</div>
+            <div class="kpi-sub" id="resc-aviso-info"></div>
+          </div>
+          <p style="font-size:12px;color:var(--txt2);line-height:1.7">Estimativa bruta, sem INSS e sem IRRF. Consignados podem ser descontados da rescisão dentro do limite legal. No acordo não há seguro-desemprego, o aviso indenizado é pela metade, a multa do FGTS é de 20% e o saque é de até 80% do saldo. O valor final é o do TRCT da empresa.</p>
+        </div>
+      </div>
+      <div class="card card-body">
+        <h3 class="card-title" style="margin-bottom:14px">Item a item</h3>
+        <div class="table-wrap"><table class="irpf-table" id="resc-tabela"></table></div>
+        <p style="font-size:12px;color:var(--txt3);margin-top:12px;line-height:1.7">O aviso prévio indenizado projeta o tempo de serviço para 13º e férias proporcionais, integral na demissão e pela metade no acordo. Fração de mês com 15 dias ou mais conta como mês inteiro.</p>
       </div>
     </div>
 
@@ -2340,6 +2386,7 @@ async function loadAll() {
   // Funções que não dependem de dados do Firestore
   renderCalendario();
   buildIRTable();
+  initRescisao();
   populateExtContas();
 
   // Ativa drag & drop na zona de upload
@@ -2348,6 +2395,112 @@ async function loadAll() {
   // Restaura a tela que estava aberta antes do Ctrl+F5
   restaurarTela();
 }
+
+
+/* ─── SIMULAÇÃO DE RESCISÃO ────────────────────────────── */
+// [rescisao-calc-inicio]
+function mesesProporcionais(inicio, fim) {
+  if (!inicio || !fim || fim < inicio) return 0;
+  let meses = 0;
+  let cursor = new Date(inicio);
+  while (true) {
+    const proximo = new Date(cursor);
+    proximo.setMonth(proximo.getMonth() + 1);
+    if (proximo <= fim) { meses++; cursor = proximo; continue; }
+    const dias = Math.floor((fim - cursor) / 86400000) + 1;
+    if (dias >= 15) meses++;
+    break;
+  }
+  return meses;
+}
+function calcRescisaoValores(o) {
+  const rem = +o.remuneracao || 0;
+  const adm = o.admissao, sim = o.data;
+  const fgts = +o.saldoFgts || 0;
+  const diasFeriasVenc = +o.diasFeriasVencidas || 0;
+  const decimoPago = +o.decimoPago || 0;
+  let anos = 0;
+  if (adm && sim) {
+    anos = sim.getFullYear() - adm.getFullYear();
+    const aniversario = new Date(sim.getFullYear(), adm.getMonth(), adm.getDate());
+    if (sim < aniversario) anos--;
+    if (anos < 0) anos = 0;
+  }
+  const avisoDias = Math.min(90, 30 + 3 * anos);
+  const cenario = (fracaoAviso, pctMulta, pctSaque) => {
+    const diasAviso = avisoDias * fracaoAviso;
+    const projetado = sim ? new Date(sim.getTime() + diasAviso * 86400000) : null;
+    const saldoSalario = sim ? rem / 30 * Math.min(sim.getDate(), 30) : 0;
+    const aviso = rem / 30 * diasAviso;
+    let meses13 = 0;
+    if (adm && sim && projetado) {
+      const inicioAno = new Date(sim.getFullYear(), 0, 1);
+      const inicio13 = adm > inicioAno ? adm : inicioAno;
+      const fimAno = new Date(sim.getFullYear(), 11, 31);
+      meses13 += Math.min(12, mesesProporcionais(inicio13, projetado > fimAno ? fimAno : projetado));
+      if (projetado > fimAno) meses13 += Math.min(12, mesesProporcionais(new Date(sim.getFullYear() + 1, 0, 1), projetado));
+    }
+    const decimo = Math.max(0, rem * meses13 / 12 - decimoPago);
+    let mesesFerias = 0;
+    if (adm && sim && projetado) {
+      let periodo = new Date(adm);
+      while (true) {
+        const proximo = new Date(periodo);
+        proximo.setFullYear(proximo.getFullYear() + 1);
+        if (proximo <= sim) periodo = proximo; else break;
+      }
+      mesesFerias = Math.min(12, mesesProporcionais(periodo, projetado));
+    }
+    const feriasProp = rem * mesesFerias / 12 * 4 / 3;
+    const feriasVenc = rem / 30 * diasFeriasVenc * 4 / 3;
+    const saqueFgts = fgts * pctSaque;
+    const multaFgts = fgts * pctMulta;
+    const total = saldoSalario + aviso + decimo + feriasProp + feriasVenc + saqueFgts + multaFgts;
+    return { diasAviso, projetado, saldoSalario, aviso, meses13, decimo, mesesFerias, feriasProp, feriasVenc, saqueFgts, multaFgts, total };
+  };
+  const demissao = cenario(1, 0.40, 1);
+  const acordo = cenario(0.5, 0.20, 0.80);
+  return { anos, avisoDias, demissao, acordo, diferenca: demissao.total - acordo.total };
+}
+// [rescisao-calc-fim]
+function initRescisao() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem('rescisao-sim') || '{}');
+    ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga'].forEach(id => {
+      if (salvo[id] !== undefined && $(id)) $(id).value = salvo[id];
+    });
+  } catch (e) {}
+  if ($('resc-data') && !$('resc-data').value) $('resc-data').value = new Date().toISOString().slice(0, 10);
+  calcRescisao();
+}
+window.calcRescisao = () => {
+  if (!$('resc-rem')) return;
+  const ids = ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga'];
+  try {
+    const salvo = {};
+    ids.forEach(id => salvo[id] = $(id).value);
+    localStorage.setItem('rescisao-sim', JSON.stringify(salvo));
+  } catch (e) {}
+  const parseData = id => { const v = $(id).value; return v ? new Date(v + 'T12:00:00') : null; };
+  const r = calcRescisaoValores({
+    remuneracao: $('resc-rem').value, admissao: parseData('resc-adm'), data: parseData('resc-data'),
+    saldoFgts: $('resc-fgts').value, diasFeriasVencidas: $('resc-ferias-venc').value, decimoPago: $('resc-13paga').value
+  });
+  $('resc-total-dem').textContent = BRL(r.demissao.total);
+  $('resc-total-aco').textContent = BRL(r.acordo.total);
+  $('resc-diferenca').textContent = BRL(r.diferenca);
+  $('resc-aviso-info').textContent = `Aviso prévio de ${r.avisoDias} dias (${r.anos} ano${r.anos === 1 ? '' : 's'} completo${r.anos === 1 ? '' : 's'} de empresa). No acordo, metade: ${r.acordo.diasAviso} dias.`;
+  const linha = (nome, d, a) => `<tr><td>${nome}</td><td>${BRL(d)}</td><td>${BRL(a)}</td></tr>`;
+  $('resc-tabela').innerHTML = `<tr><th>Item</th><th>Demissão sem justa causa</th><th>Acordo art. 484-A</th></tr>`
+    + linha('Saldo de salário do mês', r.demissao.saldoSalario, r.acordo.saldoSalario)
+    + linha(`Aviso prévio indenizado (${r.demissao.diasAviso} dias / ${r.acordo.diasAviso} dias)`, r.demissao.aviso, r.acordo.aviso)
+    + linha(`13º proporcional (${r.demissao.meses13}/12 / ${r.acordo.meses13}/12, menos 1ª parcela já paga)`, r.demissao.decimo, r.acordo.decimo)
+    + linha(`Férias proporcionais + 1/3 (${r.demissao.mesesFerias}/12 / ${r.acordo.mesesFerias}/12)`, r.demissao.feriasProp, r.acordo.feriasProp)
+    + linha('Férias vencidas + 1/3', r.demissao.feriasVenc, r.acordo.feriasVenc)
+    + linha('Saque do FGTS (100% / até 80%)', r.demissao.saqueFgts, r.acordo.saqueFgts)
+    + linha('Multa do FGTS (40% / 20%)', r.demissao.multaFgts, r.acordo.multaFgts)
+    + `<tr><td><strong>Total bruto estimado</strong></td><td><strong>${BRL(r.demissao.total)}</strong></td><td><strong>${BRL(r.acordo.total)}</strong></td></tr>`;
+};
 
 /* ─── NAVEGAÇÃO ────────────────────────────────────────── */
 window.go = name => {
@@ -2380,7 +2533,7 @@ function restaurarTela() {
   const telas = [
     'resumo','contasapagar','transacoes','contas','cartoes','orcamentos',
     'emprestimos','graficos','categorias','calendario',
-    'simuladorir','extrator','configuracoes'
+    'simuladorir','rescisao','extrator','configuracoes'
   ];
   const hash = window.location.hash.replace('#', '');
   const tela = telas.includes(hash) ? hash : 'resumo';
