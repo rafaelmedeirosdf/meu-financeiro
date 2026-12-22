@@ -2615,6 +2615,7 @@ async function initUser() {
     {nome:'Serviços',tipo:'despesa',cor:'#6366F1'},{nome:'Outros',tipo:'despesa',cor:'#94A3B8'},
     {nome:'Gustavo',tipo:'despesa',cor:'#0891B2'},{nome:'Ana Cristina',tipo:'despesa',cor:'#DB2777'},
     {nome:'Salário',tipo:'receita',cor:'#22C55E'},{nome:'Freelance',tipo:'receita',cor:'#34D399'},
+    {nome:'Vale Alimentação',tipo:'receita',cor:'#84CC16'},
     {nome:'Marketplace',tipo:'receita',cor:'#A855F7'},
     {nome:'Investimentos',tipo:'receita',cor:'#F9A825'},{nome:'Outros',tipo:'receita',cor:'#6B7280'},
   ];
@@ -3789,6 +3790,8 @@ function renderTransacoes() {
     b.innerHTML = ts.map(linhaTransacao).join('');
   }
 }
+
+window.renderTransacoes = renderTransacoes;
 
 /* ════════════════════════════════════════════════════════
    CONTAS A PAGAR (despesa pendente na coleção transacoes)
