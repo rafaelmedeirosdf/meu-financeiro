@@ -1041,11 +1041,11 @@ textarea { resize: vertical; min-height: 80px; }
 
       <!-- KPIs -->
       <div class="grid grid-4" style="margin-bottom:20px">
-        <div class="kpi-card" style="border-left-color:var(--verde)">
+        <div class="kpi-card" id="kpi-card-receitas" style="border-left-color:var(--verde);cursor:pointer" role="button" tabindex="0" title="Ver todas as receitas do mês" onclick="abrirReceitasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirReceitasDoMes();}">
           <span class="kpi-icon">💰</span>
           <div class="kpi-label">Receitas do Mês</div>
           <div class="kpi-value text-verde" id="kpi-receitas">R$ 0,00</div>
-          <div class="kpi-sub" id="kpi-rec-qtd">0 lançamentos</div>
+          <div class="kpi-sub" id="kpi-rec-qtd">0 lançamentos · toque para ver</div>
         </div>
         <div class="kpi-card" style="border-left-color:var(--vermelho)">
           <span class="kpi-icon">💸</span>
@@ -3380,6 +3380,22 @@ window.setFiltroT = (el, tipo) => {
   filtroTipo = tipo; renderTransacoes();
 };
 
+// [dashboard-receitas-inicio]
+// Clique no cartão "Receitas do Mês" do Dashboard: abre a tela de
+// Transações já filtrada nas receitas do mês que o Dashboard mostra.
+window.abrirReceitasDoMes = () => {
+  const campoMes = $('t-filtro-mes');
+  if (campoMes) campoMes.value = mesStr(mesCurrent);
+  const busca = $('t-filtro-busca');
+  if (busca) busca.value = '';
+  filtroTipo = 'receita';
+  document.querySelectorAll('#view-transacoes .chip').forEach(c =>
+    c.classList.toggle('active', c.getAttribute('onclick') === "setFiltroT(this,'receita')"));
+  go('transacoes');
+  renderTransacoes();
+};
+// [dashboard-receitas-fim]
+
 
 /* ─── CONTRACHEQUES LANÇADOS ─────────────────────────────
    Somente leitura das transações existentes. Não grava no
@@ -4389,7 +4405,7 @@ function renderResumo() {
   const pat   = Cs.reduce((s,c)=>s+(c.saldo||0),0);
 
   $('kpi-receitas').textContent  = BRL(rec);
-  $('kpi-rec-qtd').textContent   = tsMes.filter(t=>t.tipo==='receita').length + ' lançamentos';
+  $('kpi-rec-qtd').textContent   = tsMes.filter(t=>t.tipo==='receita').length + ' lançamentos · toque para ver';
   $('kpi-despesas').textContent  = BRL(dep);
   $('kpi-dep-qtd').textContent   = tsMes.filter(t=>t.tipo==='despesa').length + ' lançamentos';
   $('kpi-saldo').textContent     = BRL(sal);
