@@ -2700,7 +2700,7 @@ async function loadAll() {
   // Transações — mais frequentes, carregadas por último
   _unsubs.push(onSnapshot(query(col('transacoes'), orderBy('data','desc')), snap => {
     Ts = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderTransacoes(); renderContracheques(); renderContasAPagar(); renderResumo(); renderGraficos(); renderOrcamentos(); renderFamilia(); preencherRescisaoAutomatico(); preencherIRAutomatico();
+    renderTransacoes(); renderContracheques(); renderContasAPagar(); renderResumo(); renderGraficos(); renderOrcamentos(); renderFamilia(); preencherRescisaoAutomatico(); preencherIRAutomatico(); renderTotaisCategorias();
   }));
 
   // Funções que não dependem de dados do Firestore
