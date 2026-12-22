@@ -2612,6 +2612,7 @@ async function initUser() {
     {nome:'Lazer',tipo:'despesa',cor:'#EC4899'},{nome:'Educação',tipo:'despesa',cor:'#10B981'},
     {nome:'Mercado',tipo:'despesa',cor:'#14B8A6'},{nome:'Roupas',tipo:'despesa',cor:'#F59E0B'},
     {nome:'Serviços',tipo:'despesa',cor:'#6366F1'},{nome:'Outros',tipo:'despesa',cor:'#94A3B8'},
+    {nome:'Gustavo',tipo:'despesa',cor:'#0891B2'},{nome:'Ana Cristina',tipo:'despesa',cor:'#DB2777'},
     {nome:'Salário',tipo:'receita',cor:'#22C55E'},{nome:'Freelance',tipo:'receita',cor:'#34D399'},
     {nome:'Marketplace',tipo:'receita',cor:'#A855F7'},
     {nome:'Investimentos',tipo:'receita',cor:'#F9A825'},{nome:'Outros',tipo:'receita',cor:'#6B7280'},
@@ -4443,7 +4444,7 @@ function renderTotaisCategorias() {
     const grupos = agruparTransacoesPorCategoria(ts);
     const linhas = grupos.map(g => {
       const corCat = (g.itens.find(t => t.catCor) || {}).catCor || 'var(--txt3)';
-      let h = `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--sep)">
+      let h = `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--sep);cursor:pointer" title="Ver os lançamentos desta categoria" onclick="abrirCategoriaMes('${g.nome.replace(/'/g, "\\'")}', '${tipo}')">
         <span class="color-dot" style="background:${corCat}"></span>
         <span style="flex:1;font-weight:600">${g.nome}</span>
         <span class="text-muted" style="font-size:12px">${g.itens.length} lançamento${g.itens.length > 1 ? 's' : ''}</span>
@@ -4466,6 +4467,22 @@ function renderTotaisCategorias() {
   desBox.innerHTML = `<div style="font-weight:800;margin-bottom:6px">💸 Despesas: <span style="color:var(--vermelho)">- ${BRL(d.total)}</span></div>` + d.html;
 }
 window.renderTotaisCategorias = renderTotaisCategorias;
+
+window.abrirCategoriaMes = (nome, tipo) => {
+  const inp = $('cat-totais-mes');
+  const mesEl = $('t-filtro-mes');
+  if (mesEl && inp && inp.value) mesEl.value = inp.value;
+  agruparPorCategoria = false;
+  filtroTipo = tipo;
+  document.querySelectorAll('#view-transacoes .chip').forEach(c => c.classList.remove('active'));
+  const rotulo = tipo === 'receita' ? '💰 Receitas' : '💸 Despesas';
+  const chip = [...document.querySelectorAll('#view-transacoes .chip')].find(c => c.textContent.trim() === rotulo);
+  if (chip) chip.classList.add('active');
+  const busca = $('t-filtro-busca');
+  if (busca) busca.value = nome;
+  go('transacoes');
+  renderTransacoes();
+};
 
 function renderCategorias() {
   const dep = Cats.filter(c=>c.tipo==='despesa');
