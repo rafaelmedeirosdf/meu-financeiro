@@ -1506,6 +1506,20 @@ textarea { resize: vertical; min-height: 80px; }
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <h3 class="card-title">📊 Totais por categoria</h3>
+          <input type="month" id="cat-totais-mes" style="width:auto;padding:6px 11px" onchange="renderTotaisCategorias()">
+        </div>
+        <div class="card-body">
+          <div class="grid grid-2">
+            <div id="cat-totais-receitas"></div>
+            <div id="cat-totais-despesas"></div>
+          </div>
+          <p class="text-muted" style="font-size:12px;margin-top:10px">Soma de todos os lançamentos do mês em cada categoria, incluindo os pendentes.</p>
+        </div>
+      </div>
+
       <div class="grid grid-2">
         <div class="card">
           <div class="card-header"><h3 class="card-title">💸 Despesas</h3></div>
@@ -4415,6 +4429,44 @@ window.excluirCategoria = async id => {
   await deleteDoc(doc(db,'usuarios',uid,'categorias',id));
 };
 
+function renderTotaisCategorias() {
+  const inp = $('cat-totais-mes');
+  const recBox = $('cat-totais-receitas');
+  const desBox = $('cat-totais-despesas');
+  if (!inp || !recBox || !desBox) return;
+  if (!inp.value) inp.value = mesStr(mesCurrent);
+  const mes = inp.value;
+  const doMes = Ts.filter(t => (t.data || '').startsWith(mes));
+  const bloco = (tipo, sinal, cor) => {
+    const ts = doMes.filter(t => t.tipo === tipo);
+    const total = ts.reduce((s, t) => s + (t.valor || 0), 0);
+    const grupos = agruparTransacoesPorCategoria(ts);
+    const linhas = grupos.map(g => {
+      const corCat = (g.itens.find(t => t.catCor) || {}).catCor || 'var(--txt3)';
+      let h = `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--sep)">
+        <span class="color-dot" style="background:${corCat}"></span>
+        <span style="flex:1;font-weight:600">${g.nome}</span>
+        <span class="text-muted" style="font-size:12px">${g.itens.length} lançamento${g.itens.length > 1 ? 's' : ''}</span>
+        <strong style="color:${cor}">${sinal} ${BRL(g.total)}</strong>
+      </div>`;
+      if (g.itens.some(t => t.sub)) {
+        h += agruparPorSubcategoria(g.itens).map(sg => `<div style="display:flex;align-items:center;gap:8px;padding:5px 2px 5px 26px;border-bottom:1px solid var(--sep);font-size:13px">
+          <span style="flex:1;color:var(--txt2)">${sg.nome}</span>
+          <span class="text-muted" style="font-size:12px">${sg.itens.length} lançamento${sg.itens.length > 1 ? 's' : ''}</span>
+          <span style="color:${cor}">${sinal} ${BRL(sg.total)}</span>
+        </div>`).join('');
+      }
+      return h;
+    }).join('');
+    return { total, html: linhas || '<p style="font-size:13px;color:var(--txt3);padding:8px 2px">Nenhum lançamento neste mês.</p>' };
+  };
+  const r = bloco('receita', '+', 'var(--verde)');
+  const d = bloco('despesa', '-', 'var(--vermelho)');
+  recBox.innerHTML = `<div style="font-weight:800;margin-bottom:6px">💰 Receitas: <span style="color:var(--verde)">+ ${BRL(r.total)}</span></div>` + r.html;
+  desBox.innerHTML = `<div style="font-weight:800;margin-bottom:6px">💸 Despesas: <span style="color:var(--vermelho)">- ${BRL(d.total)}</span></div>` + d.html;
+}
+window.renderTotaisCategorias = renderTotaisCategorias;
+
 function renderCategorias() {
   const dep = Cats.filter(c=>c.tipo==='despesa');
   const rec = Cats.filter(c=>c.tipo==='receita');
@@ -4427,6 +4479,7 @@ function renderCategorias() {
     </td></tr>`;
   $('cat-despesa-body').innerHTML = dep.length ? dep.map(row).join('') : `<tr><td colspan="3" style="text-align:center;color:var(--txt3);padding:16px">Nenhuma categoria de despesa</td></tr>`;
   $('cat-receita-body').innerHTML = rec.length ? rec.map(row).join('') : `<tr><td colspan="3" style="text-align:center;color:var(--txt3);padding:16px">Nenhuma categoria de receita</td></tr>`;
+  renderTotaisCategorias();
 }
 
 function populateCategorias() {
