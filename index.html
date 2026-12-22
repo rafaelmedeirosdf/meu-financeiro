@@ -3399,6 +3399,18 @@ function agruparTransacoesPorCategoria(transacoes) {
   }
   return [...grupos.values()].sort((a, b) => b.total - a.total);
 }
+function agruparPorSubcategoria(itens) {
+  const grupos = new Map();
+  for (const t of itens || []) {
+    const nome = t.sub || 'Outros';
+    if (!grupos.has(nome)) grupos.set(nome, { nome, itens: [], total: 0 });
+    const g = grupos.get(nome);
+    g.itens.push(t);
+    g.total += (+t.valor || 0);
+  }
+  return [...grupos.values()].sort((a, b) =>
+    (a.nome === 'Outros') - (b.nome === 'Outros') || b.total - a.total);
+}
 function abrirTransacoesDoMes(tipo) {
   const campoMes = $('t-filtro-mes');
   if (campoMes) campoMes.value = mesStr(mesCurrent);
@@ -3724,14 +3736,23 @@ function renderTransacoes() {
   if (agruparPorCategoria && (filtroTipo === 'receita' || filtroTipo === 'despesa')) {
     const sinal = filtroTipo === 'receita' ? '+' : '-';
     const corTotal = filtroTipo === 'receita' ? 'var(--verde)' : 'var(--vermelho)';
-    b.innerHTML = agruparTransacoesPorCategoria(ts).map(g => `
+    b.innerHTML = agruparTransacoesPorCategoria(ts).map(g => {
+      const cabeca = `
       <tr><td colspan="8" style="background:var(--bg-alt);font-weight:700">
         <span style="display:inline-flex;align-items:center;gap:5px">
           <span class="color-dot" style="background:${g.cor}"></span>${g.nome}
         </span>
         <span style="color:var(--txt3);font-weight:600"> · ${g.itens.length} lançamento${g.itens.length !== 1 ? 's' : ''}</span>
         <span style="float:right;color:${corTotal}">${sinal} ${BRL(g.total)}</span>
-      </td></tr>` + g.itens.map(linhaTransacao).join('')).join('');
+      </td></tr>`;
+      if (!g.itens.some(t => t.sub)) return cabeca + g.itens.map(linhaTransacao).join('');
+      return cabeca + agruparPorSubcategoria(g.itens).map(sg => `
+      <tr><td colspan="8" style="background:var(--card);font-weight:600;padding-left:26px">
+        ${sg.nome}
+        <span style="color:var(--txt3);font-weight:600"> · ${sg.itens.length} lançamento${sg.itens.length !== 1 ? 's' : ''}</span>
+        <span style="float:right;color:${corTotal}">${sinal} ${BRL(sg.total)}</span>
+      </td></tr>` + sg.itens.map(linhaTransacao).join('')).join('');
+    }).join('');
   } else {
     b.innerHTML = ts.map(linhaTransacao).join('');
   }
