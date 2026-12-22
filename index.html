@@ -1346,6 +1346,7 @@ textarea { resize: vertical; min-height: 80px; }
         <div class="chip" onclick="setFiltroT(this,'despesa')">💸 Despesas</div>
         <div class="chip" onclick="setFiltroT(this,'transferencia')">↔️ Transferências</div>
         <input type="month" id="t-filtro-mes" style="width:auto;padding:6px 11px;margin-left:auto" onchange="renderTransacoes()">
+        <select id="t-filtro-categoria" style="width:auto;padding:6px 11px" onchange="renderTransacoes()"><option value="">Todas as categorias</option></select>
         <input type="text" id="t-filtro-busca" placeholder="🔍 Buscar..." style="width:170px;padding:7px 12px" oninput="renderTransacoes()">
       </div>
 
@@ -3443,6 +3444,8 @@ function abrirTransacoesDoMes(tipo) {
   if (campoMes) campoMes.value = mesStr(mesCurrent);
   const busca = $('t-filtro-busca');
   if (busca) busca.value = '';
+  const catSel = $('t-filtro-categoria');
+  if (catSel) catSel.value = '';
   agruparPorCategoria = true;
   filtroTipo = tipo;
   document.querySelectorAll('#view-transacoes .chip').forEach(c =>
@@ -3726,6 +3729,8 @@ function renderTransacoes() {
   if (filtroTipo !== 'todos') ts = ts.filter(t => t.tipo===filtroTipo);
   const fm = $('t-filtro-mes').value;
   if (fm) ts = ts.filter(t => t.data?.startsWith(fm));
+  const fCat = $('t-filtro-categoria')?.value || '';
+  if (fCat) ts = ts.filter(t => t.catNome === fCat);
   const busca = $('t-filtro-busca').value.toLowerCase();
   if (busca) ts = ts.filter(t =>
     (t.descricao||'').toLowerCase().includes(busca) ||
@@ -3748,7 +3753,7 @@ function renderTransacoes() {
       <td><strong>${t.descricao}</strong>${t.obs?`<br><small style="color:var(--txt3)">${t.obs}</small>`:''}</td>
       <td><span class="badge ${cl}">${t.tipo}</span></td>
       <td><span style="display:inline-flex;align-items:center;gap:5px">
-        <span class="color-dot" style="background:${t.catCor||'#94A3B8'}"></span>${t.catNome||'—'}
+        <span class="color-dot" style="background:${t.catCor||'#94A3B8'}"></span>${t.catNome||'—'}${t.sub ? ' · ' + t.sub : ''}
       </span></td>
       <td>${t.contaNome||'—'}</td>
       <td>${t.data||'—'}</td>
@@ -4479,7 +4484,9 @@ window.abrirCategoriaMes = (nome, tipo) => {
   const chip = [...document.querySelectorAll('#view-transacoes .chip')].find(c => c.textContent.trim() === rotulo);
   if (chip) chip.classList.add('active');
   const busca = $('t-filtro-busca');
-  if (busca) busca.value = nome;
+  if (busca) busca.value = '';
+  const catSel = $('t-filtro-categoria');
+  if (catSel) catSel.value = nome;
   go('transacoes');
   renderTransacoes();
 };
@@ -4508,6 +4515,14 @@ function populateCategorias() {
   const cap = $('cap-categoria');
   if (cap) cap.innerHTML = `<option value="">— Nenhuma —</option>` +
     Cats.filter(c => c.tipo === 'despesa').map(c => `<option value="${c.id}">💸 ${c.nome}</option>`).join('');
+  const fc = $('t-filtro-categoria');
+  if (fc) {
+    const atual = fc.value;
+    const nomes = [...new Set(Cats.map(c => c.nome))].sort((a, b) => a.localeCompare(b));
+    fc.innerHTML = '<option value="">Todas as categorias</option>' +
+      nomes.map(n => `<option value="${n}">${n}</option>`).join('');
+    fc.value = atual;
+  }
 }
 
 window.adicionarCategoriasSugeridas = async () => {
@@ -4571,7 +4586,7 @@ function renderResumo() {
   if (!ults.length) { tb.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--txt3);padding:28px">Nenhuma transação ainda. Adicione sua primeira!</td></tr>`; }
   else tb.innerHTML = ults.map(t=>`<tr>
     <td><strong>${t.descricao}</strong></td>
-    <td><span style="display:inline-flex;align-items:center;gap:5px"><span class="color-dot" style="background:${t.catCor||'#94A3B8'}"></span>${t.catNome||'—'}</span></td>
+    <td><span style="display:inline-flex;align-items:center;gap:5px"><span class="color-dot" style="background:${t.catCor||'#94A3B8'}"></span>${t.catNome||'—'}${t.sub ? ' · ' + t.sub : ''}</span></td>
     <td>${t.data||'—'}</td>
     <td><span class="badge ${t.status==='efetivada'?'badge-verde':'badge-amarelo'}">${t.status}</span></td>
     <td style="text-align:right;font-weight:700;color:${t.tipo==='receita'?'var(--verde)':'var(--vermelho)'}">${t.tipo==='receita'?'+':'-'} ${BRL(t.valor)}</td>
