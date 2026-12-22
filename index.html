@@ -1047,11 +1047,11 @@ textarea { resize: vertical; min-height: 80px; }
           <div class="kpi-value text-verde" id="kpi-receitas">R$ 0,00</div>
           <div class="kpi-sub" id="kpi-rec-qtd">0 lançamentos · toque para ver</div>
         </div>
-        <div class="kpi-card" style="border-left-color:var(--vermelho)">
+        <div class="kpi-card" id="kpi-card-despesas" style="border-left-color:var(--vermelho);cursor:pointer" role="button" tabindex="0" title="Ver todas as despesas do mês" onclick="abrirDespesasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirDespesasDoMes();}">
           <span class="kpi-icon">💸</span>
           <div class="kpi-label">Despesas do Mês</div>
           <div class="kpi-value text-vermelho" id="kpi-despesas">R$ 0,00</div>
-          <div class="kpi-sub" id="kpi-dep-qtd">0 lançamentos</div>
+          <div class="kpi-sub" id="kpi-dep-qtd">0 lançamentos · toque para ver</div>
         </div>
         <div class="kpi-card" style="border-left-color:var(--azul)">
           <span class="kpi-icon">⚖️</span>
@@ -3381,19 +3381,22 @@ window.setFiltroT = (el, tipo) => {
 };
 
 // [dashboard-receitas-inicio]
-// Clique no cartão "Receitas do Mês" do Dashboard: abre a tela de
-// Transações já filtrada nas receitas do mês que o Dashboard mostra.
-window.abrirReceitasDoMes = () => {
+// Clique nos cartões "Receitas do Mês" e "Despesas do Mês" do Dashboard:
+// abre a tela de Transações já filtrada naquele tipo, no mês exibido.
+function abrirTransacoesDoMes(tipo) {
   const campoMes = $('t-filtro-mes');
   if (campoMes) campoMes.value = mesStr(mesCurrent);
   const busca = $('t-filtro-busca');
   if (busca) busca.value = '';
-  filtroTipo = 'receita';
+  filtroTipo = tipo;
   document.querySelectorAll('#view-transacoes .chip').forEach(c =>
-    c.classList.toggle('active', c.getAttribute('onclick') === "setFiltroT(this,'receita')"));
+    c.classList.toggle('active', c.getAttribute('onclick') === `setFiltroT(this,'${tipo}')`));
   go('transacoes');
   renderTransacoes();
-};
+}
+window.abrirTransacoesDoMes = abrirTransacoesDoMes;
+window.abrirReceitasDoMes = () => abrirTransacoesDoMes('receita');
+window.abrirDespesasDoMes = () => abrirTransacoesDoMes('despesa');
 // [dashboard-receitas-fim]
 
 
@@ -4407,7 +4410,7 @@ function renderResumo() {
   $('kpi-receitas').textContent  = BRL(rec);
   $('kpi-rec-qtd').textContent   = tsMes.filter(t=>t.tipo==='receita').length + ' lançamentos · toque para ver';
   $('kpi-despesas').textContent  = BRL(dep);
-  $('kpi-dep-qtd').textContent   = tsMes.filter(t=>t.tipo==='despesa').length + ' lançamentos';
+  $('kpi-dep-qtd').textContent   = tsMes.filter(t=>t.tipo==='despesa').length + ' lançamentos · toque para ver';
   $('kpi-saldo').textContent     = BRL(sal);
   $('kpi-saldo').style.color     = sal>=0?'var(--verde)':'var(--vermelho)';
   $('kpi-patrimonio').textContent = BRL(pat);
