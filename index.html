@@ -953,9 +953,11 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="sb-section">
       <div class="sb-section-label">Principal</div>
       <div class="nav-item active" onclick="go('resumo')"><span class="nav-icon">📊</span> Resumo</div>
+      <div class="nav-item" onclick="go('familia')"><span class="nav-icon">👨‍👩‍👦</span> Família</div>
       <div class="nav-item" onclick="go('contasapagar')"><span class="nav-icon">🧾</span> Contas a Pagar</div>
       <div class="nav-item" onclick="go('emprestimos')"><span class="nav-icon">🏛️</span> Dívidas</div>
       <div class="nav-item" onclick="go('transacoes')"><span class="nav-icon">↕️</span> Transações</div>
+      <div class="nav-item" onclick="go('contracheques')"><span class="nav-icon">🧾</span> Contracheques</div>
       <div class="nav-item" onclick="go('contas')"><span class="nav-icon">🏦</span> Contas</div>
       <div class="nav-item" onclick="go('cartoes')"><span class="nav-icon">💳</span> Cartões</div>
     </div>
@@ -1100,6 +1102,178 @@ textarea { resize: vertical; min-height: 80px; }
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- ══ FAMÍLIA: RAFAEL + ANA CRISTINA ══ -->
+    <div id="view-familia" class="view">
+      <div class="view-header">
+        <div>
+          <div class="view-title">Família</div>
+          <div class="view-subtitle">Rafael + Ana Cristina: quanto entra na casa, quanto já está comprometido e quanto sobra</div>
+        </div>
+        <div class="view-actions">
+          <label for="familia-mes" style="font-size:12px;font-weight:700;color:var(--txt2)">Mês de referência</label>
+          <select id="familia-mes" onchange="familiaMesMudou(this.value)" style="width:auto;padding:8px 11px"></select>
+        </div>
+      </div>
+
+      <div id="familia-aviso" style="display:none;font-size:13px;line-height:1.7;background:#FEF3C7;color:#92400E;border-radius:8px;padding:10px 12px;margin-bottom:14px"></div>
+
+      <!-- Junção dos dois em destaque -->
+      <div class="grid grid-3" style="margin-bottom:20px">
+        <div class="kpi-card" style="border-left-color:var(--verde)">
+          <div class="kpi-label">Entra na casa</div>
+          <div class="kpi-value text-verde" id="familia-entra">R$ 0,00</div>
+          <div class="kpi-sub" id="familia-entra-sub">Rafael + Ana Cristina</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--laranja)">
+          <div class="kpi-label">Já comprometido</div>
+          <div class="kpi-value" style="color:var(--laranja-m)" id="familia-comprometido">R$ 0,00</div>
+          <div class="kpi-sub" id="familia-comprometido-sub">Dívidas, contas a pagar e comprometido dela</div>
+        </div>
+        <div class="kpi-card" style="border-left-color:var(--azul)">
+          <div class="kpi-label">Sobra livre da casa</div>
+          <div class="kpi-value" id="familia-sobra">R$ 0,00</div>
+          <div class="kpi-sub">Entra na casa menos o já comprometido</div>
+        </div>
+      </div>
+
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 class="card-title" style="margin-bottom:14px">Quanto entra: Rafael x Ana Cristina x total</h3>
+        <div id="familia-grafico"></div>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-top:8px" id="familia-fonte">Fonte do lado Rafael: salário líquido lançado em Transações.</p>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:20px">
+        <!-- Lado Rafael, automático -->
+        <div class="card card-body">
+          <h3 class="card-title" style="margin-bottom:6px">Rafael</h3>
+          <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px" id="familia-rafael-fonte">Automático, dos lançamentos já feitos.</p>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Salário líquido do mês</span><strong class="text-verde" id="familia-rafael-salario">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Parcelas das dívidas que contam</span><strong id="familia-rafael-dividas">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Contas a pagar pendentes do mês</span><strong id="familia-rafael-contas">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Já comprometido dele</span><strong style="color:var(--laranja-m)" id="familia-rafael-comprometido">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;padding:9px 0"><span><strong>Sobra dele</strong></span><strong id="familia-rafael-sobra">R$ 0,00</strong></div>
+        </div>
+
+        <!-- Lado Ana Cristina, editável e salvo no Firestore -->
+        <div class="card card-body">
+          <h3 class="card-title" style="margin-bottom:6px">Ana Cristina</h3>
+          <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px" id="familia-ana-aviso">Aguardando o contracheque ou os valores dela. Nada é inventado: enquanto estiver vazio, o total da casa mostra só o Rafael.</p>
+          <div class="form-group">
+            <label for="familia-ana-salario">Salário líquido mensal dela (R$)</label>
+            <input type="number" id="familia-ana-salario" placeholder="Aguardando valor dela" min="0" step="0.01" oninput="familiaAnaEditou()">
+          </div>
+          <div class="form-group">
+            <label for="familia-ana-comprometido">Outros comprometidos dela, ajuste manual (R$)</label>
+            <input type="number" id="familia-ana-comprometido" placeholder="0,00" min="0" step="0.01" oninput="familiaAnaEditou()">
+          </div>
+          <div class="form-group">
+            <label for="familia-ana-obs">Observações</label>
+            <input type="text" id="familia-ana-obs" placeholder="Ex.: contracheque de qual mês, o que está comprometido" oninput="familiaAnaEditou()">
+          </div>
+          <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin:6px 0">O comprometido dela é a soma das parcelas dos empréstimos dela que contam, mais as contas a pagar pendentes dela no mês, mais o ajuste manual acima. Sem duplicar: empréstimo e conta cadastrados abaixo já entram sozinhos.</p>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Parcelas dos empréstimos dela que contam</span><strong id="familia-ana-emprestimos-total">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Contas a pagar pendentes dela no mês</span><strong id="familia-ana-contas-total">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>Já comprometido dela (soma de tudo)</span><strong style="color:var(--laranja-m)" id="familia-ana-comprometido-total">R$ 0,00</strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;padding:9px 0">
+            <span><strong>Sobra dela</strong></span><strong id="familia-ana-sobra">Aguardando</strong>
+          </div>
+          <button class="btn btn-primary" onclick="salvarFamiliaAna()">💾 Salvar valores da Ana Cristina</button>
+          <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-top:10px" id="familia-ana-status">Os valores dela ficam salvos só no seu Firestore e continuam aqui ao recarregar.</p>
+        </div>
+      </div>
+
+      <!-- Partes da Ana Cristina, separadas das do Rafael -->
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 class="card-title" style="margin-bottom:6px">Empréstimos e dívidas da Ana Cristina</h3>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px">Um por um, igual ao lado do Rafael. Só ativa, vencida e em negociação contam no comprometido; prescrita a confirmar e quitada ficam fora. Nada é pré-carregado.</p>
+        <div class="grid grid-3">
+          <div class="form-group"><label for="ana-emp-credor">Credor</label><input type="text" id="ana-emp-credor" placeholder="Ex.: banco ou loja"></div>
+          <div class="form-group"><label for="ana-emp-descricao">Descrição</label><input type="text" id="ana-emp-descricao" placeholder="Ex.: consignado, cartão"></div>
+          <div class="form-group"><label for="ana-emp-parcela">Parcela mensal (R$)</label><input type="number" id="ana-emp-parcela" placeholder="0,00" min="0" step="0.01"></div>
+          <div class="form-group"><label for="ana-emp-situacao">Situação</label>
+            <select id="ana-emp-situacao">
+              <option value="ativa">Ativa</option><option value="vencida">Vencida</option>
+              <option value="negociacao">Em negociação</option><option value="prescrita">Prescrita a confirmar</option>
+              <option value="quitada">Quitada</option>
+            </select></div>
+          <div class="form-group"><label for="ana-emp-restantes">Parcelas restantes (opcional)</label><input type="number" id="ana-emp-restantes" placeholder="Se souber" min="0" step="1"></div>
+          <div class="form-group"><label for="ana-emp-dono">Dono</label>
+            <select id="ana-emp-dono">
+              <option value="Ana Cristina">Ana Cristina</option><option value="Rafael">Rafael</option>
+            </select></div>
+        </div>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px">Se trocar o dono para Rafael, o registro sai daqui e vai para a tela Dívidas dele, sem perder nenhum campo.</p>
+        <button class="btn btn-primary" id="ana-emp-salvar" onclick="salvarAnaEmprestimo()">➕ Adicionar empréstimo dela</button>
+        <button class="btn btn-outline" id="ana-emp-cancelar" style="display:none" onclick="cancelarEdicaoAnaEmprestimo()">Cancelar edição</button>
+        <div id="ana-emp-lista" style="margin-top:14px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:15px;padding:9px 0"><span><strong>Total de parcelas dela que contam</strong></span><strong id="ana-emp-total">R$ 0,00</strong></div>
+      </div>
+
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 class="card-title" style="margin-bottom:6px">Contas a pagar da Ana Cristina</h3>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px">Contas dela, separadas das do Rafael. As pendentes do mês de referência somam no comprometido dela.</p>
+        <div class="grid grid-3">
+          <div class="form-group"><label for="ana-conta-descricao">Descrição</label><input type="text" id="ana-conta-descricao" placeholder="Ex.: energia, cartão"></div>
+          <div class="form-group"><label for="ana-conta-valor">Valor (R$)</label><input type="number" id="ana-conta-valor" placeholder="0,00" min="0" step="0.01"></div>
+          <div class="form-group"><label for="ana-conta-vencimento">Vencimento</label><input type="date" id="ana-conta-vencimento"></div>
+        </div>
+        <button class="btn btn-primary" id="ana-conta-salvar" onclick="salvarAnaConta()">➕ Adicionar conta dela</button>
+        <button class="btn btn-outline" id="ana-conta-cancelar" style="display:none" onclick="cancelarEdicaoAnaConta()">Cancelar edição</button>
+        <div id="ana-conta-lista" style="margin-top:14px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:15px;padding:9px 0"><span><strong>Pendentes dela no mês de referência</strong></span><strong id="ana-conta-total">R$ 0,00</strong></div>
+      </div>
+
+      <div class="card card-body" style="margin-bottom:20px">
+        <h3 class="card-title" style="margin-bottom:6px">Contracheques da Ana Cristina</h3>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-bottom:14px">Anexe o PDF ou a imagem por mês e informe o líquido daquele mês. O líquido do mês de referência alimenta o salário dela na junção, sem chutar valor. Arquivo até 700 KB, guardado só no seu Firestore.</p>
+        <div class="grid grid-3">
+          <div class="form-group"><label for="ana-cc-mes">Mês/ano</label><input type="month" id="ana-cc-mes"></div>
+          <div class="form-group"><label for="ana-cc-liquido">Líquido do mês dela (R$)</label><input type="number" id="ana-cc-liquido" placeholder="Valor do contracheque" min="0" step="0.01"></div>
+          <div class="form-group"><label for="ana-cc-arquivo">Arquivo (PDF ou imagem, opcional)</label><input type="file" id="ana-cc-arquivo" accept="application/pdf,image/*"></div>
+        </div>
+        <button class="btn btn-primary" onclick="salvarAnaContracheque()">📎 Salvar contracheque dela</button>
+        <p style="font-size:12px;color:var(--txt3);line-height:1.6;margin-top:10px" id="ana-cc-status"></p>
+        <div id="ana-cc-lista" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- ══ CONTRACHEQUES LANÇADOS ══ -->
+    <div id="view-contracheques" class="view">
+      <div class="view-header">
+        <div>
+          <div class="view-title">Contracheques</div>
+          <div class="view-subtitle">Líquidos já lançados como receita, mês a mês</div>
+        </div>
+        <div class="view-actions">
+          <button class="btn btn-primary" onclick="document.getElementById('cc-file').click()">📎 Anexar contracheque(s)</button>
+          <input type="file" id="cc-file" accept="application/pdf,image/*" multiple style="display:none" onchange="anexarContracheques(this)">
+          <label for="cc-ano" style="font-size:12px;font-weight:700;color:var(--txt2)">Ano</label>
+          <select id="cc-ano" onchange="renderContracheques()" style="width:auto;padding:8px 11px"></select>
+        </div>
+      </div>
+      <div class="grid grid-3" style="margin-bottom:20px">
+        <div class="kpi-card" style="border-left-color:var(--verde)"><div class="kpi-label">Total líquido do ano</div><div class="kpi-value text-verde" id="cc-total">R$ 0,00</div><div class="kpi-sub">Soma dos contracheques lançados</div></div>
+        <div class="kpi-card" style="border-left-color:var(--azul)"><div class="kpi-label">Lançamentos</div><div class="kpi-value text-azul" id="cc-qtd">0</div><div class="kpi-sub">Receitas reconhecidas como contracheque</div></div>
+        <div class="kpi-card" style="border-left-color:var(--laranja)"><div class="kpi-label">Média por lançamento</div><div class="kpi-value" style="color:var(--laranja-m)" id="cc-media">R$ 0,00</div><div class="kpi-sub">Total dividido pela quantidade</div></div>
+      </div>
+      <div id="cc-upload-status" style="display:none;font-size:13px;line-height:1.7;background:var(--bg2,#f3f4f6);border-radius:8px;padding:10px 12px;margin-bottom:14px"></div>
+      <div id="cc-manual" style="display:none;font-size:13px;line-height:1.7;background:var(--bg2,#f3f4f6);border-radius:8px;padding:10px 12px;margin-bottom:14px">
+        <div id="cc-manual-texto" style="margin-bottom:8px"></div>
+        <select id="cc-manual-receita" style="padding:8px 11px;max-width:100%"></select>
+        <button class="btn btn-primary" onclick="confirmarAnexoManual()" style="margin-left:8px">Anexar neste mês</button>
+        <button class="btn" onclick="cancelarAnexoManual()" style="margin-left:4px">Cancelar</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mês</th><th>Data</th><th>Descrição</th><th>Categoria / Conta</th><th>Arquivo</th><th style="text-align:right">Valor líquido</th></tr></thead>
+            <tbody id="cc-body"><tr><td colspan="6" style="text-align:center;color:var(--txt3);padding:28px">Carregando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--txt3);margin-top:10px;line-height:1.6">Clique num mês para abrir o contracheque anexado. Use o botão Anexar contracheque(s) para enviar o PDF ou a imagem; o arquivo fica guardado só no seu Firestore, ligado à receita daquele mês, e não cria lançamento novo. Limite de 700 KB por arquivo. Se proventos e descontos detalhados não estiverem no Firestore, aqui aparecem somente os valores líquidos lançados.</p>
     </div>
 
     <!-- ══ CONTAS A PAGAR ══ -->
@@ -1387,7 +1561,7 @@ textarea { resize: vertical; min-height: 80px; }
       <div class="view-header">
         <div>
           <div class="view-title">Simulador de IRPF</div>
-          <div class="view-subtitle">Planejamento tributário com tabela progressiva da Receita Federal</div>
+          <div class="view-subtitle">Estimativa anual pela tabela da Receita Federal do ano-calendário escolhido</div>
         </div>
       </div>
 
@@ -1395,16 +1569,20 @@ textarea { resize: vertical; min-height: 80px; }
         <div class="card card-body">
           <h3 class="card-title" style="margin-bottom:18px">📋 Dados do Ano-Calendário</h3>
           <div class="form-row">
-            <div class="form-group"><label>Ano</label><select id="ir-ano" onchange="calcIR()"><option>2024</option><option>2025</option><option selected>2026</option></select></div>
+            <div class="form-group"><label>Ano</label><select id="ir-ano" onchange="preencherIRAutomatico()"><option value="2025">2025</option><option value="2026" selected>2026</option></select></div>
             <div class="form-group"><label>Dependentes</label><input type="number" id="ir-dep" value="0" min="0" max="20" oninput="calcIR()"></div>
           </div>
-          <div class="form-group"><label>Rendimentos Tributáveis (R$)</label><input type="number" id="ir-rend" placeholder="0.00" min="0" step="0.01" oninput="calcIR()"></div>
+          <div class="form-group"><label>Rendimentos Tributáveis no Ano (R$)</label><input type="number" id="ir-rend" placeholder="0.00" min="0" step="0.01" oninput="calcIR()"></div>
           <div class="form-row-3">
-            <div class="form-group"><label>Previdência (R$)</label><input type="number" id="ir-prev" placeholder="0.00" oninput="calcIR()"></div>
-            <div class="form-group"><label>Saúde (R$)</label><input type="number" id="ir-sau" placeholder="0.00" oninput="calcIR()"></div>
-            <div class="form-group"><label>Educação (R$)</label><input type="number" id="ir-educ" placeholder="0.00" oninput="calcIR()"></div>
+            <div class="form-group"><label>Previdência no Ano (R$)</label><input type="number" id="ir-prev" placeholder="0.00" oninput="calcIR()"></div>
+            <div class="form-group"><label>Saúde no Ano (R$)</label><input type="number" id="ir-sau" placeholder="0.00" oninput="calcIR()"></div>
+            <div class="form-group"><label>Educação Total no Ano (R$)</label><input type="number" id="ir-educ" placeholder="0.00" oninput="calcIR()"></div>
           </div>
-          <div class="form-group"><label>IRRF Retido na Fonte (R$)</label><input type="number" id="ir-irrf" placeholder="0.00" oninput="calcIR()"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Pessoas na Educação</label><input type="number" id="ir-educ-pessoas" value="1" min="1" max="20" oninput="calcIR()"></div>
+            <div class="form-group"><label>IRRF Retido no Ano (R$)</label><input type="number" id="ir-irrf" placeholder="0.00" min="0" step="0.01" oninput="calcIR()"></div>
+          </div>
+          <p style="font-size:11px;color:var(--txt3);line-height:1.6">Ano-calendário 2025 usa a tabela do exercício 2026. Ano-calendário 2026 usa a tabela do exercício 2027, com a redução anual da Lei nº 15.270/2025. Educação é limitada a R$ 3.561,50 por pessoa. Dependente é R$ 2.275,08 por ano. Não some 13º salário aqui, porque ele tem tributação exclusiva na fonte.</p>
         </div>
         <div class="card card-body">
           <h3 class="card-title" style="margin-bottom:18px">📊 Resultado da Simulação</h3>
@@ -1421,12 +1599,33 @@ textarea { resize: vertical; min-height: 80px; }
             <div class="kpi-value" style="font-size:22px" id="ir-resultado">R$ 0,00</div>
             <div class="kpi-sub" id="ir-modelo"></div>
           </div>
-          <p style="font-size:11px;color:var(--txt3);font-style:italic;line-height:1.6">⚠️ Esta é uma simulação educativa baseada nas tabelas vigentes. O resultado oficial pode divergir. Consulte um contador para declaração real.</p>
+          <div id="ir-detalhe" style="font-size:12px;color:var(--txt2);line-height:1.7;margin-bottom:12px"></div>
+          <p style="font-size:11px;color:var(--txt3);font-style:italic;line-height:1.6">⚠️ Simulação anual educativa, sem rendimentos isentos, tributação exclusiva, pensão, previdência complementar, livro-caixa ou imposto mínimo de altas rendas. O resultado oficial é o do programa da Receita Federal.</p>
         </div>
       </div>
 
+      <div class="card card-body" style="margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+          <h3 class="card-title">📄 Pronto para copiar e colar na declaração</h3>
+          <button class="btn btn-primary btn-sm" onclick="copiarTudoIR(this)">Copiar tudo</button>
+        </div>
+        <p style="font-size:12px;color:var(--txt2);line-height:1.7;margin-bottom:14px">Montado automaticamente dos contracheques lançados do ano escolhido, somando mês a mês as observações de cada receita. Cada botão Copiar copia só o número, sem R$, para colar direto no programa da Receita. <strong>Confira com o informe oficial de rendimentos antes de entregar. Esta simulação não substitui o informe.</strong></p>
+        <div id="ir-copiar-aviso" style="font-size:12px;line-height:1.7;background:var(--bg2,#f3f4f6);border-radius:8px;padding:10px 12px;margin-bottom:14px">Aguardando os contracheques lançados…</div>
+        <div class="form-row" style="margin-bottom:6px">
+          <div class="form-group"><label>CNPJ da fonte pagadora (copie do informe)</label><input type="text" id="ir-cnpj" placeholder="Preencher pelo informe oficial" oninput="salvarIRDeclaracao();renderIRCopiar()"></div>
+          <div class="form-group"><label>Saúde fora do contracheque no ano (R$)</label><input type="number" id="ir-saude-fora" placeholder="0.00" min="0" step="0.01" oninput="salvarIRDeclaracao();preencherIRAutomatico()"></div>
+        </div>
+        <div class="form-row-3" style="margin-bottom:14px">
+          <div class="form-group"><label>Outras rendas tributáveis no ano (R$)</label><input type="number" id="ir-outras-rendas" placeholder="0.00" min="0" step="0.01" oninput="salvarIRDeclaracao();preencherIRAutomatico()"></div>
+          <div class="form-group"><label>Previdência complementar, se não vier na observação (R$)</label><input type="number" id="ir-prevcomp-manual" placeholder="0.00" min="0" step="0.01" oninput="salvarIRDeclaracao();renderIRCopiar()"></div>
+          <div class="form-group"><label>Diária de viagem a confirmar no informe (R$)</label><input type="number" id="ir-diaria-manual" placeholder="0.00" min="0" step="0.01" oninput="salvarIRDeclaracao();preencherIRAutomatico()"></div>
+        </div>
+        <p style="font-size:11px;color:var(--txt3);line-height:1.6;margin-bottom:14px">Educação usa o campo Educação Total no Ano do simulador acima. Estes campos ficam salvos só neste navegador. Remédio de farmácia, em regra, não deduz; saúde fora do contracheque só entra com recibo.</p>
+        <div id="ir-copiar-bloco"></div>
+      </div>
+
       <div class="card card-body">
-        <h3 class="card-title" style="margin-bottom:14px">Tabela Progressiva IRPF — Rendimento Mensal</h3>
+        <h3 class="card-title" style="margin-bottom:14px" id="ir-tabela-titulo">Tabela Progressiva Anual IRPF</h3>
         <div class="table-wrap">
           <table class="irpf-table" id="ir-tabela"></table>
         </div>
@@ -1455,16 +1654,31 @@ textarea { resize: vertical; min-height: 80px; }
             <div class="form-group"><label>Dias de férias vencidas</label><input type="number" id="resc-ferias-venc" value="0" min="0" max="60" oninput="calcRescisao()"></div>
             <div class="form-group"><label>1ª parcela do 13º já recebida (R$)</label><input type="number" id="resc-13paga" placeholder="0.00" min="0" step="0.01" oninput="calcRescisao()"></div>
           </div>
-          <p style="font-size:12px;color:var(--txt3)">Os valores ficam salvos neste navegador para a próxima vez. Nada é lançado como receita.</p>
+          <div id="resc-fonte-auto" style="font-size:12px;color:var(--txt2);line-height:1.7;background:var(--bg2,#f3f4f6);border-radius:8px;padding:10px 12px;margin-bottom:12px">Preenchimento automático pelos contracheques lançados: aguardando os dados.</div>
+          <div class="form-group"><label>Tipo de saída</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="resc-cen-demissao" onclick="selecionarCenarioRescisao('demissao')" style="flex:1;min-width:120px;padding:10px;border-radius:8px;border:2px solid var(--verde);background:var(--verde);color:#fff;font-weight:700;cursor:pointer">Fui mandado embora</button>
+              <button type="button" id="resc-cen-acordo" onclick="selecionarCenarioRescisao('acordo')" style="flex:1;min-width:120px;padding:10px;border-radius:8px;border:2px solid var(--laranja);background:transparent;color:var(--txt);font-weight:700;cursor:pointer">Acordo</button>
+              <button type="button" id="resc-cen-pedido" onclick="selecionarCenarioRescisao('pedido')" style="flex:1;min-width:120px;padding:10px;border-radius:8px;border:2px solid var(--azul);background:transparent;color:var(--txt);font-weight:700;cursor:pointer">Pedi conta</button>
+            </div>
+          </div>
+          <div class="form-group"><label>Se pedi conta, o aviso prévio foi</label>
+            <select id="resc-aviso-pedido" onchange="calcRescisao()">
+              <option value="trabalhado">Trabalhado (sem desconto)</option>
+              <option value="nao-cumprido">Não cumprido (desconta um salário)</option>
+            </select>
+          </div>
+          <p style="font-size:12px;color:var(--txt3)">Os valores ficam salvos neste navegador para a próxima vez. Nada é lançado como receita. No pedido de demissão não há saque nem multa do FGTS e não há seguro-desemprego. Se o aviso não for cumprido, a empresa pode descontar um salário.</p>
         </div>
         <div class="card card-body">
           <h3 class="card-title" style="margin-bottom:18px">Totais estimados, valores brutos</h3>
-          <div class="grid grid-2" style="margin-bottom:14px">
-            <div class="kpi-card" style="border-left-color:var(--verde)"><div class="kpi-label">Demissão sem justa causa</div><div class="kpi-value" style="font-size:20px;color:var(--verde)" id="resc-total-dem">R$ 0,00</div></div>
-            <div class="kpi-card" style="border-left-color:var(--laranja)"><div class="kpi-label">Acordo art. 484-A</div><div class="kpi-value" style="font-size:20px;color:var(--laranja-m)" id="resc-total-aco">R$ 0,00</div></div>
+          <div class="grid grid-3" style="margin-bottom:14px">
+            <div class="kpi-card" id="resc-card-dem" style="border-left-color:var(--verde)"><div class="kpi-label">Fui mandado embora</div><div class="kpi-value" style="font-size:20px;color:var(--verde)" id="resc-total-dem">R$ 0,00</div><div class="kpi-sub">Sem justa causa, multa FGTS 40%</div></div>
+            <div class="kpi-card" id="resc-card-aco" style="border-left-color:var(--laranja)"><div class="kpi-label">Acordo art. 484-A</div><div class="kpi-value" style="font-size:20px;color:var(--laranja-m)" id="resc-total-aco">R$ 0,00</div><div class="kpi-sub">Multa FGTS 20%, saque até 80%</div></div>
+            <div class="kpi-card" id="resc-card-ped" style="border-left-color:var(--azul)"><div class="kpi-label">Pedi conta</div><div class="kpi-value" style="font-size:20px;color:var(--azul)" id="resc-total-ped">R$ 0,00</div><div class="kpi-sub">Sem saque nem multa do FGTS</div></div>
           </div>
           <div class="kpi-card" style="border-left-color:var(--azul);margin-bottom:14px">
-            <div class="kpi-label">Diferença a favor da demissão</div>
+            <div class="kpi-label">Cenário escolhido e diferença</div>
             <div class="kpi-value" style="font-size:20px" id="resc-diferenca">R$ 0,00</div>
             <div class="kpi-sub" id="resc-aviso-info"></div>
           </div>
@@ -1740,6 +1954,16 @@ textarea { resize: vertical; min-height: 80px; }
         </select>
       </div>
       <div class="form-group"><label>Observações</label><textarea id="t-obs" placeholder="Notas adicionais (opcional)..." rows="2"></textarea></div>
+      <div class="form-group">
+        <label>Comprovante</label>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="t-comp-status" style="font-size:12px;color:var(--txt3)">Sem comprovante anexado</span>
+          <button type="button" class="btn btn-outline btn-xs" id="t-comp-ver" style="display:none" onclick="abrirComprovanteDaEdicao()">👁 Ver comprovante</button>
+          <button type="button" class="btn btn-outline btn-xs" id="t-comp-anexar" onclick="document.getElementById('t-comp-file').click()">📎 Anexar comprovante</button>
+          <input type="file" id="t-comp-file" accept="image/*,application/pdf" style="display:none" onchange="anexarComprovanteTransacao(this)">
+        </div>
+        <small style="color:var(--txt3)">Imagem ou PDF, até 700 KB. Fica guardado junto do lançamento para consultar quando quiser.</small>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-transacao')">Cancelar</button>
@@ -1956,7 +2180,7 @@ textarea { resize: vertical; min-height: 80px; }
     <div class="modal-body">
       <input type="hidden" id="emp-id">
       <div class="form-group"><label>Descrição *</label><input type="text" id="emp-descricao" placeholder="Ex: Consignado BRB, Financiamento Carro..."></div>
-      <div class="form-row">
+      <div class="form-row-3">
         <div class="form-group">
           <label>Tipo de Crédito</label>
           <select id="emp-tipo">
@@ -1966,8 +2190,16 @@ textarea { resize: vertical; min-height: 80px; }
             <option value="imovel">🏠 Financiamento Imóvel</option>
           </select>
         </div>
+        <div class="form-group">
+          <label>Dono</label>
+          <select id="emp-dono">
+            <option value="Rafael">Rafael</option>
+            <option value="Ana Cristina">Ana Cristina</option>
+          </select>
+        </div>
         <div class="form-group"><label>Valor Total Contratado (R$)</label><input type="number" id="emp-total" placeholder="0.00" step="0.01" oninput="calcEmprestimo()"></div>
       </div>
+      <p style="font-size:12px;color:var(--txt3);margin-top:-6px">Trocar o dono move a dívida para a parte da pessoa certa: Rafael fica na tela Dívidas, Ana Cristina fica na parte dela na tela Família, sem perder nenhum campo.</p>
       <div class="form-row">
         <div class="form-group"><label>Valor liberado, o que caiu na conta (R$)</label><input type="number" id="emp-valor-liberado" placeholder="Ex: valor que entrou na conta" min="0" step="0.01"></div>
         <div class="form-group"><label>Valor financiado (R$)</label><input type="number" id="emp-valor-financiado" placeholder="Ex: valor financiado do contrato" min="0" step="0.01"></div>
@@ -2063,7 +2295,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
 import {
   getFirestore, collection, doc, addDoc, getDocs,
-  updateDoc, deleteDoc, query, orderBy, serverTimestamp, onSnapshot,
+  updateDoc, setDoc, deleteDoc, query, orderBy, serverTimestamp, onSnapshot,
   enableIndexedDbPersistence, enableNetwork, disableNetwork
 } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
 
@@ -2164,6 +2396,13 @@ let extDadosCalc = null;
 
 /* ─── CACHE DE DADOS ───────────────────────────────────── */
 let Ts=[], Cs=[], CCs=[], Cats=[], Os=[], Emps=[];
+let CcArquivos = {}; // receitaId -> arquivo do contracheque guardado no Firestore
+let TxArquivos = {}; // transacaoId -> comprovante da transação guardado no Firestore
+let FamiliaAna = null; // documento usuarios/{uid}/familia/ana-cristina
+let familiaMesSel = ''; // mês escolhido na tela Família (AAAA-MM), vazio = automático
+let familiaAnaEditando = false; // não sobrescrever o que está sendo digitado
+let AnaEmps = [], AnaContas = [], AnaCcs = []; // partes da Ana Cristina, coleções separadas
+let anaEmpEditId = null, anaContaEditId = null;
 
 /* ─── HELPERS ──────────────────────────────────────────── */
 const $   = id => document.getElementById(id);
@@ -2386,7 +2625,8 @@ async function loadAll() {
   // Empréstimos
   _unsubs.push(onSnapshot(col('emprestimos'), snap => {
     Emps = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderEmprestimos(); renderResumo();
+    migrarDonoEmprestimos(Emps, 'emprestimos', 'Rafael');
+    renderEmprestimos(); renderResumo(); renderFamilia();
   }));
 
   // Orçamentos
@@ -2395,10 +2635,46 @@ async function loadAll() {
     renderOrcamentos();
   }));
 
+  // Arquivos dos contracheques (PDF/imagem em base64, um documento por receita)
+  _unsubs.push(onSnapshot(col('contracheques_arquivos'), snap => {
+    CcArquivos = {};
+    snap.docs.forEach(d => { CcArquivos[d.id] = {id:d.id, ...d.data()}; });
+    renderContracheques();
+  }));
+
+  // Comprovantes das transações (PDF/imagem em base64, um documento por transação)
+  _unsubs.push(onSnapshot(col('transacoes_arquivos'), snap => {
+    TxArquivos = {};
+    snap.docs.forEach(d => { TxArquivos[d.id] = {id:d.id, ...d.data()}; });
+    renderTransacoes();
+    if (typeof atualizarComprovanteModal === 'function') atualizarComprovanteModal();
+  }));
+
+  // Família: valores da Ana Cristina, um documento só
+  _unsubs.push(onSnapshot(doc(db, 'usuarios', uid, 'familia', 'ana-cristina'), snap => {
+    FamiliaAna = snap.exists() ? snap.data() : null;
+    renderFamilia(true);
+  }, () => { FamiliaAna = null; renderFamilia(true); }));
+
+  // Família: partes da Ana Cristina, coleções separadas das do Rafael
+  _unsubs.push(onSnapshot(col('familia_ana_emprestimos'), snap => {
+    AnaEmps = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    migrarDonoEmprestimos(AnaEmps, 'familia_ana_emprestimos', 'Ana Cristina');
+    renderFamilia();
+  }, () => { AnaEmps = []; renderFamilia(); }));
+  _unsubs.push(onSnapshot(col('familia_ana_contas'), snap => {
+    AnaContas = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderFamilia();
+  }, () => { AnaContas = []; renderFamilia(); }));
+  _unsubs.push(onSnapshot(col('familia_ana_contracheques'), snap => {
+    AnaCcs = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderFamilia();
+  }, () => { AnaCcs = []; renderFamilia(); }));
+
   // Transações — mais frequentes, carregadas por último
   _unsubs.push(onSnapshot(query(col('transacoes'), orderBy('data','desc')), snap => {
     Ts = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderTransacoes(); renderContasAPagar(); renderResumo(); renderGraficos(); renderOrcamentos();
+    renderTransacoes(); renderContracheques(); renderContasAPagar(); renderResumo(); renderGraficos(); renderOrcamentos(); renderFamilia(); preencherRescisaoAutomatico(); preencherIRAutomatico();
   }));
 
   // Funções que não dependem de dados do Firestore
@@ -2431,6 +2707,46 @@ function mesesProporcionais(inicio, fim) {
   }
   return meses;
 }
+/* Preenchimento automático a partir das receitas de contracheque.
+   A remuneração vem dos proventos escritos na observação do
+   contracheque normal mais recente. Férias, complementar e 13º
+   não entram como remuneração. */
+function normalizarTextoResc(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function parseValorBRResc(txt) {
+  const t = String(txt || '').trim();
+  if (!t) return 0;
+  if (t.includes(',')) return parseFloat(t.replace(/\./g, '').replace(',', '.')) || 0;
+  return parseFloat(t) || 0;
+}
+function extrairProventosObs(obs) {
+  const m = String(obs || '').match(/proventos[^0-9]{0,25}([0-9]{1,3}(?:\.[0-9]{3})*(?:,[0-9]{2})|[0-9]+(?:[.,][0-9]{2})?)/i);
+  return m ? parseValorBRResc(m[1]) : 0;
+}
+function derivarRescisaoDosContracheques(transacoes, anoSimulacao) {
+  const receitas = (transacoes || []).filter(t => t && t.tipo === 'receita' && /^\d{4}-\d{2}-\d{2}/.test(String(t.data || '')));
+  const ehSalario = t => /(salario|contracheque|remuneracao|\bsesc\b|holerite)/.test(normalizarTextoResc([t.descricao, t.catNome].filter(Boolean).join(' ')));
+  const normais = receitas.filter(t => {
+    const d = normalizarTextoResc(t.descricao);
+    return ehSalario(t) && !/(ferias|complementar|dissidio|13|decimo)/.test(d);
+  }).map(t => ({ t, proventos: extrairProventosObs(t.obs || t.observacoes || '') }))
+    .filter(x => x.proventos > 0)
+    .sort((x, y) => String(y.t.data).localeCompare(String(x.t.data)));
+  const decimos = receitas.filter(t => {
+    const d = normalizarTextoResc(t.descricao);
+    return String(t.data).startsWith(String(anoSimulacao)) && /13/.test(d)
+      && /(1\s*[ªa]\s*parcela|primeira\s+parcela)/.test(d)
+      && !/(2\s*[ªa]\s*parcela|segunda\s+parcela)/.test(d) && (+t.valor || 0) > 0;
+  }).sort((x, y) => String(y.data).localeCompare(String(x.data)));
+  const fonte = t => t ? { data: String(t.data), ano: +String(t.data).slice(0, 4), mes: +String(t.data).slice(5, 7), descricao: t.descricao || '' } : null;
+  return {
+    remuneracao: normais.length ? normais[0].proventos : 0,
+    remuneracaoFonte: normais.length ? fonte(normais[0].t) : null,
+    decimoPago: decimos.length ? (+decimos[0].valor || 0) : 0,
+    decimoFonte: decimos.length ? fonte(decimos[0]) : null
+  };
+}
 function calcRescisaoValores(o) {
   const rem = +o.remuneracao || 0;
   const adm = o.admissao, sim = o.data;
@@ -2445,7 +2761,7 @@ function calcRescisaoValores(o) {
     if (anos < 0) anos = 0;
   }
   const avisoDias = Math.min(90, 30 + 3 * anos);
-  const cenario = (fracaoAviso, pctMulta, pctSaque) => {
+  const cenario = (fracaoAviso, pctMulta, pctSaque, descontoAviso) => {
     const diasAviso = avisoDias * fracaoAviso;
     const projetado = sim ? new Date(sim.getTime() + diasAviso * 86400000) : null;
     const saldoSalario = sim ? rem / 30 * Math.min(sim.getDate(), 30) : 0;
@@ -2473,70 +2789,465 @@ function calcRescisaoValores(o) {
     const feriasVenc = rem / 30 * diasFeriasVenc * 4 / 3;
     const saqueFgts = fgts * pctSaque;
     const multaFgts = fgts * pctMulta;
-    const total = saldoSalario + aviso + decimo + feriasProp + feriasVenc + saqueFgts + multaFgts;
-    return { diasAviso, projetado, saldoSalario, aviso, meses13, decimo, mesesFerias, feriasProp, feriasVenc, saqueFgts, multaFgts, total };
+    const desconto = descontoAviso || 0;
+    const total = saldoSalario + aviso + decimo + feriasProp + feriasVenc + saqueFgts + multaFgts - desconto;
+    return { diasAviso, projetado, saldoSalario, aviso, meses13, decimo, mesesFerias, feriasProp, feriasVenc, saqueFgts, multaFgts, descontoAviso: desconto, total };
   };
-  const demissao = cenario(1, 0.40, 1);
-  const acordo = cenario(0.5, 0.20, 0.80);
-  return { anos, avisoDias, demissao, acordo, diferenca: demissao.total - acordo.total };
+  const demissao = cenario(1, 0.40, 1, 0);
+  const acordo = cenario(0.5, 0.20, 0.80, 0);
+  const pedido = cenario(0, 0, 0, o.avisoPedido === 'nao-cumprido' ? rem : 0);
+  return { anos, avisoDias, demissao, acordo, pedido, diferenca: demissao.total - acordo.total };
 }
 // [rescisao-calc-fim]
+let rescCenarioAtual = 'demissao';
 function initRescisao() {
   try {
     const salvo = JSON.parse(localStorage.getItem('rescisao-sim') || '{}');
-    ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga'].forEach(id => {
+    ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga','resc-aviso-pedido'].forEach(id => {
       if (salvo[id] !== undefined && $(id)) $(id).value = salvo[id];
     });
+    if (['demissao','acordo','pedido'].includes(salvo.cenario)) rescCenarioAtual = salvo.cenario;
   } catch (e) {}
-  if ($('resc-data') && !$('resc-data').value) $('resc-data').value = new Date().toISOString().slice(0, 10);
+  preencherRescisaoAutomatico();
+}
+function preencherRescisaoAutomatico() {
+  if (!$('resc-rem')) return;
+  if ($('resc-data') && !$('resc-data').value) $('resc-data').value = hojeLocal();
+  if ($('resc-adm') && !$('resc-adm').value) $('resc-adm').value = '2024-03-04';
+  const ano = +String($('resc-data').value || hojeLocal()).slice(0, 4);
+  const auto = derivarRescisaoDosContracheques(typeof Ts !== 'undefined' ? Ts : [], ano);
+  const preencher = (id, valor) => {
+    const el = $(id); if (!el || !(valor > 0)) return false;
+    const txt = valor.toFixed(2);
+    if (!el.value || el.value === el.dataset.autoValor) {
+      el.value = txt; el.dataset.autoValor = txt; return true;
+    }
+    return false;
+  };
+  const remAuto = preencher('resc-rem', auto.remuneracao);
+  const decAuto = preencher('resc-13paga', auto.decimoPago);
+  const nomeMes = f => f ? `${MESES[f.mes - 1]}/${f.ano}` : '';
+  const linhas = [];
+  if (auto.remuneracaoFonte) linhas.push(`Remuneração ${remAuto ? 'automática' : 'sugerida'}: ${BRL(auto.remuneracao)}, proventos do contracheque normal de ${nomeMes(auto.remuneracaoFonte)}${remAuto ? '' : ' (você editou o campo, valor manual mantido)'}.`);
+  else linhas.push('Remuneração: não achei proventos na observação dos contracheques lançados. Preencha manualmente.');
+  if (auto.decimoFonte) linhas.push(`1ª parcela do 13º ${decAuto ? 'automática' : 'sugerida'}: ${BRL(auto.decimoPago)}, receita de ${nomeMes(auto.decimoFonte)}${decAuto ? '' : ' (você editou o campo, valor manual mantido)'}.`);
+  else linhas.push(`1ª parcela do 13º: nenhuma receita de 1ª parcela em ${ano} foi achada.`);
+  linhas.push('Admissão padrão 04/03/2024 se o campo estiver vazio. Data da simulação: hoje. Saldo do FGTS: preencha pelo app FGTS, não é inventado.');
+  if ($('resc-fonte-auto')) $('resc-fonte-auto').innerHTML = linhas.map(l => `<div>${l}</div>`).join('');
   calcRescisao();
 }
+window.selecionarCenarioRescisao = cenario => {
+  if (['demissao','acordo','pedido'].includes(cenario)) rescCenarioAtual = cenario;
+  calcRescisao();
+};
 window.calcRescisao = () => {
   if (!$('resc-rem')) return;
-  const ids = ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga'];
+  const ids = ['resc-rem','resc-adm','resc-fgts','resc-ferias-venc','resc-13paga','resc-aviso-pedido'];
   try {
-    const salvo = {};
-    ids.forEach(id => salvo[id] = $(id).value);
+    const salvo = { cenario: rescCenarioAtual };
+    ids.forEach(id => salvo[id] = $(id) ? $(id).value : '');
     localStorage.setItem('rescisao-sim', JSON.stringify(salvo));
   } catch (e) {}
   const parseData = id => { const v = $(id).value; return v ? new Date(v + 'T12:00:00') : null; };
   const r = calcRescisaoValores({
     remuneracao: $('resc-rem').value, admissao: parseData('resc-adm'), data: parseData('resc-data'),
-    saldoFgts: $('resc-fgts').value, diasFeriasVencidas: $('resc-ferias-venc').value, decimoPago: $('resc-13paga').value
+    saldoFgts: $('resc-fgts').value, diasFeriasVencidas: $('resc-ferias-venc').value,
+    decimoPago: $('resc-13paga').value, avisoPedido: $('resc-aviso-pedido') ? $('resc-aviso-pedido').value : 'trabalhado'
   });
   $('resc-total-dem').textContent = BRL(r.demissao.total);
   $('resc-total-aco').textContent = BRL(r.acordo.total);
-  $('resc-diferenca').textContent = BRL(r.diferenca);
-  $('resc-aviso-info').textContent = `Aviso prévio de ${r.avisoDias} dias (${r.anos} ano${r.anos === 1 ? '' : 's'} completo${r.anos === 1 ? '' : 's'} de empresa). No acordo, metade: ${r.acordo.diasAviso} dias.`;
+  $('resc-total-ped').textContent = BRL(r.pedido.total);
+  const nomes = { demissao: 'Fui mandado embora', acordo: 'Acordo art. 484-A', pedido: 'Pedi conta' };
+  const escolhido = r[rescCenarioAtual];
+  $('resc-diferenca').textContent = `${nomes[rescCenarioAtual]}: ${BRL(escolhido.total)}`;
+  $('resc-aviso-info').textContent = `Aviso prévio de ${r.avisoDias} dias (${r.anos} ano${r.anos === 1 ? '' : 's'} completo${r.anos === 1 ? '' : 's'} de empresa). Demissão paga o aviso inteiro, acordo paga metade (${r.acordo.diasAviso} dias), pedido de demissão não paga aviso. Diferença demissão menos acordo: ${BRL(r.diferenca)}.`;
+  [['demissao','resc-cen-demissao','var(--verde)','resc-card-dem'],['acordo','resc-cen-acordo','var(--laranja)','resc-card-aco'],['pedido','resc-cen-pedido','var(--azul)','resc-card-ped']].forEach(([cen, btnId, cor, cardId]) => {
+    const btn = $(btnId), card = $(cardId), ativo = cen === rescCenarioAtual;
+    if (btn) { btn.style.background = ativo ? cor : 'transparent'; btn.style.color = ativo ? '#fff' : 'var(--txt)'; }
+    if (card) card.style.outline = ativo ? `3px solid ${cor}` : 'none';
+  });
   const rem = +$('resc-rem').value || 0;
   const fgts = +$('resc-fgts').value || 0;
   const diasMes = parseData('resc-data') ? Math.min(parseData('resc-data').getDate(), 30) : 0;
-  const linha = (nome, formula, d, a) => `<tr><td>${nome}</td><td style="color:var(--txt3);font-size:12px">${formula}</td><td>${BRL(d)}</td><td>${BRL(a)}</td></tr>`;
-  $('resc-tabela').innerHTML = `<tr><th>Item</th><th>Fórmula</th><th>Demissão sem justa causa</th><th>Acordo art. 484-A</th></tr>`
-    + linha('Saldo de salário do mês', `${BRL(rem)} ÷ 30 × ${diasMes} dias`, r.demissao.saldoSalario, r.acordo.saldoSalario)
-    + linha('Aviso prévio indenizado', `${BRL(rem)} ÷ 30 × ${r.demissao.diasAviso} dias; no acordo, metade, ${r.acordo.diasAviso} dias`, r.demissao.aviso, r.acordo.aviso)
-    + linha('13º proporcional', `${BRL(rem)} × ${r.demissao.meses13}/12 e × ${r.acordo.meses13}/12, menos ${BRL(+$('resc-13paga').value || 0)} já recebidos`, r.demissao.decimo, r.acordo.decimo)
-    + linha('Férias proporcionais + 1/3', `${BRL(rem)} × ${r.demissao.mesesFerias}/12 e × ${r.acordo.mesesFerias}/12, mais 1/3`, r.demissao.feriasProp, r.acordo.feriasProp)
-    + linha('Férias vencidas + 1/3', `${BRL(rem)} ÷ 30 × ${+$('resc-ferias-venc').value || 0} dias, mais 1/3`, r.demissao.feriasVenc, r.acordo.feriasVenc)
-    + linha('Saque do FGTS', `${BRL(fgts)} × 100% na demissão; × 80% no acordo`, r.demissao.saqueFgts, r.acordo.saqueFgts)
-    + linha('Multa do FGTS', `${BRL(fgts)} × 40% na demissão; × 20% no acordo`, r.demissao.multaFgts, r.acordo.multaFgts)
-    + `<tr><td><strong>Total bruto estimado</strong></td><td></td><td><strong>${BRL(r.demissao.total)}</strong></td><td><strong>${BRL(r.acordo.total)}</strong></td></tr>`;
-  const maior = Math.max(r.demissao.total, r.acordo.total, 1);
-  const barraTotal = (nome, valor, cor) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(valor)}</strong></div><div style="background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden"><div style="width:${(valor / maior * 100).toFixed(1)}%;background:${cor};height:100%"></div></div></div>`;
-  $('resc-grafico-totais').innerHTML = barraTotal('Demissão sem justa causa', r.demissao.total, 'var(--verde)') + barraTotal('Acordo art. 484-A', r.acordo.total, 'var(--laranja)');
+  const cab = (nome, cen) => `<th${cen === rescCenarioAtual ? ' style="background:var(--bg2,#e5e7eb)"' : ''}>${nome}</th>`;
+  const linha = (nome, formula, d, a, pd) => `<tr><td>${nome}</td><td style="color:var(--txt3);font-size:12px">${formula}</td><td>${BRL(d)}</td><td>${BRL(a)}</td><td>${BRL(pd)}</td></tr>`;
+  $('resc-tabela').innerHTML = `<tr><th>Item</th><th>Fórmula</th>${cab('Fui mandado embora','demissao')}${cab('Acordo art. 484-A','acordo')}${cab('Pedi conta','pedido')}</tr>`
+    + linha('Saldo de salário do mês', `${BRL(rem)} ÷ 30 × ${diasMes} dias`, r.demissao.saldoSalario, r.acordo.saldoSalario, r.pedido.saldoSalario)
+    + linha('Aviso prévio indenizado', `${BRL(rem)} ÷ 30 × ${r.demissao.diasAviso} dias; acordo metade, ${r.acordo.diasAviso} dias; pedido não paga`, r.demissao.aviso, r.acordo.aviso, r.pedido.aviso)
+    + linha('13º proporcional', `${BRL(rem)} × ${r.demissao.meses13}/12, × ${r.acordo.meses13}/12 e × ${r.pedido.meses13}/12, menos ${BRL(+$('resc-13paga').value || 0)} já recebidos`, r.demissao.decimo, r.acordo.decimo, r.pedido.decimo)
+    + linha('Férias proporcionais + 1/3', `${BRL(rem)} × ${r.demissao.mesesFerias}/12, × ${r.acordo.mesesFerias}/12 e × ${r.pedido.mesesFerias}/12, mais 1/3`, r.demissao.feriasProp, r.acordo.feriasProp, r.pedido.feriasProp)
+    + linha('Férias vencidas + 1/3', `${BRL(rem)} ÷ 30 × ${+$('resc-ferias-venc').value || 0} dias, mais 1/3`, r.demissao.feriasVenc, r.acordo.feriasVenc, r.pedido.feriasVenc)
+    + linha('Saque do FGTS', `${BRL(fgts)} × 100% na demissão; × 80% no acordo; pedido não saca`, r.demissao.saqueFgts, r.acordo.saqueFgts, r.pedido.saqueFgts)
+    + linha('Multa do FGTS', `${BRL(fgts)} × 40% na demissão; × 20% no acordo; pedido sem multa`, r.demissao.multaFgts, r.acordo.multaFgts, r.pedido.multaFgts)
+    + linha('Desconto aviso não cumprido', `Só no pedido de demissão sem cumprir o aviso: menos um salário de ${BRL(rem)}`, 0, 0, -r.pedido.descontoAviso)
+    + `<tr><td><strong>Total bruto estimado</strong></td><td></td><td><strong>${BRL(r.demissao.total)}</strong></td><td><strong>${BRL(r.acordo.total)}</strong></td><td><strong>${BRL(r.pedido.total)}</strong></td></tr>`;
+  const maior = Math.max(r.demissao.total, r.acordo.total, r.pedido.total, 1);
+  const barraTotal = (nome, valor, cor, cen) => `<div style="margin-bottom:12px;${cen === rescCenarioAtual ? 'outline:2px solid ' + cor + ';border-radius:8px;padding:6px' : ''}"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(valor)}</strong></div><div style="background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden"><div style="width:${Math.max(0, valor / maior * 100).toFixed(1)}%;background:${cor};height:100%"></div></div></div>`;
+  $('resc-grafico-totais').innerHTML = barraTotal('Fui mandado embora', r.demissao.total, 'var(--verde)', 'demissao') + barraTotal('Acordo art. 484-A', r.acordo.total, 'var(--laranja)', 'acordo') + barraTotal('Pedi conta', r.pedido.total, 'var(--azul)', 'pedido');
   const verbas = [
-    ['Saldo de salário', '#3B82F6', r.demissao.saldoSalario, r.acordo.saldoSalario],
-    ['Aviso prévio', '#22C55E', r.demissao.aviso, r.acordo.aviso],
-    ['13º proporcional', '#F59E0B', r.demissao.decimo, r.acordo.decimo],
-    ['Férias proporcionais + 1/3', '#A855F7', r.demissao.feriasProp, r.acordo.feriasProp],
-    ['Férias vencidas + 1/3', '#EC4899', r.demissao.feriasVenc, r.acordo.feriasVenc],
-    ['Saque FGTS', '#06B6D4', r.demissao.saqueFgts, r.acordo.saqueFgts],
-    ['Multa FGTS', '#EF4444', r.demissao.multaFgts, r.acordo.multaFgts]
+    ['Saldo de salário', '#3B82F6', r.demissao.saldoSalario, r.acordo.saldoSalario, r.pedido.saldoSalario],
+    ['Aviso prévio', '#22C55E', r.demissao.aviso, r.acordo.aviso, r.pedido.aviso],
+    ['13º proporcional', '#F59E0B', r.demissao.decimo, r.acordo.decimo, r.pedido.decimo],
+    ['Férias proporcionais + 1/3', '#A855F7', r.demissao.feriasProp, r.acordo.feriasProp, r.pedido.feriasProp],
+    ['Férias vencidas + 1/3', '#EC4899', r.demissao.feriasVenc, r.acordo.feriasVenc, r.pedido.feriasVenc],
+    ['Saque FGTS', '#06B6D4', r.demissao.saqueFgts, r.acordo.saqueFgts, r.pedido.saqueFgts],
+    ['Multa FGTS', '#EF4444', r.demissao.multaFgts, r.acordo.multaFgts, r.pedido.multaFgts]
   ];
-  const empilhada = (nome, total, idx) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(total)}</strong></div><div style="display:flex;background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden;width:${(total / maior * 100).toFixed(1)}%">${verbas.filter(v => v[idx] > 0).map(v => `<div title="${v[0]}: ${BRL(v[idx])}" style="width:${(v[idx] / Math.max(total, 1) * 100).toFixed(2)}%;background:${v[1]};height:100%"></div>`).join('')}</div></div>`;
-  $('resc-grafico-composicao').innerHTML = empilhada('Demissão sem justa causa', r.demissao.total, 2) + empilhada('Acordo art. 484-A', r.acordo.total, 3);
-  $('resc-legenda').innerHTML = verbas.map(v => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${v[1]};vertical-align:-1px;margin-right:5px"></span>${v[0]}: ${BRL(v[2])} / ${BRL(v[3])}</span>`).join('');
+  const empilhada = (nome, total, idx, cen, cor) => `<div style="margin-bottom:12px;${cen === rescCenarioAtual ? 'outline:2px solid ' + cor + ';border-radius:8px;padding:6px' : ''}"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${BRL(total)}</strong></div><div style="display:flex;background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden;width:${Math.max(0, total / maior * 100).toFixed(1)}%">${verbas.filter(v => v[idx] > 0).map(v => `<div title="${v[0]}: ${BRL(v[idx])}" style="width:${(v[idx] / Math.max(verbas.reduce((sm, x) => sm + Math.max(0, x[idx]), 0), 1) * 100).toFixed(2)}%;background:${v[1]};height:100%"></div>`).join('')}</div></div>`;
+  $('resc-grafico-composicao').innerHTML = empilhada('Fui mandado embora', r.demissao.total, 2, 'demissao', 'var(--verde)') + empilhada('Acordo art. 484-A', r.acordo.total, 3, 'acordo', 'var(--laranja)') + empilhada('Pedi conta', r.pedido.total, 4, 'pedido', 'var(--azul)');
+  $('resc-legenda').innerHTML = verbas.map(v => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${v[1]};vertical-align:-1px;margin-right:5px"></span>${v[0]}: ${BRL(v[2])} / ${BRL(v[3])} / ${BRL(v[4])}</span>`).join('')
+    + (r.pedido.descontoAviso ? `<span>Desconto aviso não cumprido no pedido: −${BRL(r.pedido.descontoAviso)}</span>` : '');
 };
+
+/* ─── FAMÍLIA: RAFAEL + ANA CRISTINA ───────────────────── */
+// [familia-inicio]
+function ehSalarioFamilia(t) {
+  if (!t || t.tipo !== 'receita') return false;
+  const texto = [t.descricao, t.catNome, t.obs, t.contaNome]
+    .filter(Boolean).join(' ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!/(contracheque|salario|remuneracao|\bsesc\b|holerite)/.test(texto)) return false;
+  // 13º não é salário do mês; complementar e férias entram.
+  if (/(13\s*[oº°]?|decimo\s*terceiro)/.test(String(t.descricao || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())) return false;
+  return true;
+}
+function mesesSalarioFamilia(transacoes) {
+  return [...new Set((transacoes || []).filter(ehSalarioFamilia)
+    .map(t => String(t.data || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)))].sort();
+}
+function calcularFamilia(transacoes, dividas, ana, mesSelecionado, mesAtual, anaExtras) {
+  const meses = mesesSalarioFamilia(transacoes);
+  let mesRef = '';
+  if (mesSelecionado && /^\d{4}-\d{2}$/.test(mesSelecionado)) mesRef = mesSelecionado;
+  else if (meses.includes(mesAtual)) mesRef = mesAtual;
+  else if (meses.length) mesRef = meses[meses.length - 1];
+  else mesRef = mesAtual;
+  const salarios = (transacoes || []).filter(t => ehSalarioFamilia(t) && String(t.data || '').startsWith(mesRef));
+  const rafaelSalario = salarios.reduce((s, t) => s + (+t.valor || 0), 0);
+  const rafaelDividas = (dividas || []).filter(dividaConta).reduce((s, e) => s + (+e.valorParcela || 0), 0);
+  const rafaelContas = (transacoes || [])
+    .filter(t => t.tipo === 'despesa' && t.status === 'pendente' && String(t.data || '').startsWith(mesRef))
+    .reduce((s, t) => s + (+t.valor || 0), 0);
+  const rafaelComprometido = rafaelDividas + rafaelContas;
+  const extras = anaExtras || {};
+  const anaCcMes = (extras.contracheques || []).find(c => c && c.competencia === mesRef && +c.liquido > 0) || null;
+  const anaSalarioBruto = anaCcMes ? +anaCcMes.liquido : (ana ? ana.salarioLiquido : null);
+  const anaVazia = anaSalarioBruto === null || anaSalarioBruto === undefined
+    || anaSalarioBruto === '' || !(+anaSalarioBruto > 0);
+  const anaSalario = anaVazia ? 0 : +anaSalarioBruto;
+  const anaEmprestimos = (extras.emprestimos || []).filter(dividaConta)
+    .reduce((s, e) => s + (+e.valorParcela || 0), 0);
+  const anaContasPendentes = (extras.contas || [])
+    .filter(c => c && c.status !== 'paga' && c.status !== 'efetivada'
+      && String(c.vencimento || '').startsWith(mesRef))
+    .reduce((s, c) => s + (+c.valor || 0), 0);
+  const anaOutros = Math.max(0, +(ana && ana.comprometido) || 0);
+  const anaComprometidoDetalhe = anaEmprestimos + anaContasPendentes + anaOutros;
+  const anaComprometido = anaVazia ? 0 : anaComprometidoDetalhe;
+  const entraCasa = rafaelSalario + anaSalario;
+  const comprometidoCasa = rafaelComprometido + anaComprometido;
+  return {
+    mesRef, meses, qtdSalarios: salarios.length,
+    descricoesSalario: salarios.map(t => t.descricao || 'Salário'),
+    rafaelSalario, rafaelDividas, rafaelContas, rafaelComprometido,
+    rafaelSobra: rafaelSalario - rafaelComprometido,
+    anaVazia, anaSalario, anaComprometido, anaSobra: anaSalario - anaComprometido,
+    anaEmprestimos, anaContasPendentes, anaOutros, anaComprometidoDetalhe,
+    anaSalarioFonte: anaCcMes ? 'contracheque' : (anaVazia ? '' : 'manual'),
+    entraCasa, comprometidoCasa, sobraCasa: entraCasa - comprometidoCasa,
+  };
+}
+// [familia-fim]
+
+function nomeMesFamilia(mesRef) {
+  const [ano, mes] = String(mesRef || '').split('-');
+  return (MESES[(+mes || 1) - 1] || '') + '/' + (ano || '');
+}
+window.familiaMesMudou = (valor) => { familiaMesSel = valor || ''; renderFamilia(); };
+window.familiaAnaEditou = () => {
+  familiaAnaEditando = true;
+  const st = $('familia-ana-status');
+  if (st) st.textContent = 'Alteração ainda não salva. Toque em Salvar valores da Ana Cristina.';
+  renderFamilia();
+};
+function lerAnaDosCampos() {
+  const salTxt = $('familia-ana-salario') ? $('familia-ana-salario').value.trim() : '';
+  const compTxt = $('familia-ana-comprometido') ? $('familia-ana-comprometido').value.trim() : '';
+  return {
+    salarioLiquido: salTxt === '' ? null : Math.max(0, parseFloat(salTxt) || 0),
+    comprometido: compTxt === '' ? 0 : Math.max(0, parseFloat(compTxt) || 0),
+    observacoes: $('familia-ana-obs') ? $('familia-ana-obs').value.trim() : '',
+  };
+}
+window.salvarFamiliaAna = async () => {
+  if (!uid) { toast('Entre na conta para salvar.', 'error'); return; }
+  const dados = lerAnaDosCampos();
+  try {
+    await setDoc(doc(db, 'usuarios', uid, 'familia', 'ana-cristina'),
+      { ...dados, atualizado: serverTimestamp() }, { merge: true });
+    familiaAnaEditando = false;
+    FamiliaAna = dados;
+    const st = $('familia-ana-status');
+    if (st) st.textContent = '✅ Salvo no seu Firestore. Ao recarregar, os valores dela continuam aqui.';
+    toast('Valores da Ana Cristina salvos!');
+    renderFamilia();
+  } catch (e) {
+    toast('Erro ao salvar: ' + e.message, 'error');
+  }
+};
+function renderFamilia(preencherCampos) {
+  const sel = $('familia-mes'); if (!sel) return;
+  // Preenche os campos dela ao carregar do Firestore, sem apagar digitação.
+  if (preencherCampos && !familiaAnaEditando) {
+    const a = FamiliaAna || {};
+    if ($('familia-ana-salario')) $('familia-ana-salario').value =
+      (a.salarioLiquido === null || a.salarioLiquido === undefined || a.salarioLiquido === '') ? '' : a.salarioLiquido;
+    if ($('familia-ana-comprometido')) $('familia-ana-comprometido').value =
+      (a.comprometido === null || a.comprometido === undefined || a.comprometido === '') ? '' : a.comprometido;
+    if ($('familia-ana-obs')) $('familia-ana-obs').value = a.observacoes || '';
+  }
+  // Prévia ao vivo do que está digitado; sem digitar, vale o que está salvo.
+  const ana = familiaAnaEditando ? lerAnaDosCampos() : FamiliaAna;
+  const r = calcularFamilia(Ts, Emps, ana, familiaMesSel, mesStr(new Date()), { emprestimos: AnaEmps, contas: AnaContas, contracheques: AnaCcs });
+  const opcoes = [...new Set([...r.meses, r.mesRef])].sort().reverse();
+  sel.innerHTML = opcoes.map(m =>
+    `<option value="${m}"${m === r.mesRef ? ' selected' : ''}>${nomeMesFamilia(m)}</option>`).join('');
+  $('familia-entra').textContent = BRL(r.entraCasa);
+  $('familia-entra-sub').textContent = r.anaVazia
+    ? 'Por enquanto só o Rafael, faltam os valores da Ana Cristina'
+    : `Rafael ${BRL(r.rafaelSalario)} + Ana Cristina ${BRL(r.anaSalario)}`;
+  $('familia-comprometido').textContent = BRL(r.comprometidoCasa);
+  $('familia-comprometido-sub').textContent =
+    `Rafael ${BRL(r.rafaelComprometido)}` + (r.anaVazia ? '' : ` + Ana Cristina ${BRL(r.anaComprometido)}`);
+  $('familia-sobra').textContent = BRL(r.sobraCasa);
+  $('familia-sobra').style.color = r.sobraCasa >= 0 ? 'var(--verde)' : 'var(--vermelho)';
+  const aviso = $('familia-aviso');
+  if (r.anaVazia) {
+    aviso.style.display = 'block';
+    aviso.textContent = 'Faltam os valores da Ana Cristina: o total da casa está mostrando só o Rafael. Preencha o salário líquido dela ou anexe o contracheque dela com o líquido do mês, quando tiver.';
+  } else aviso.style.display = 'none';
+  $('familia-rafael-salario').textContent = BRL(r.rafaelSalario);
+  $('familia-rafael-dividas').textContent = BRL(r.rafaelDividas);
+  $('familia-rafael-contas').textContent = BRL(r.rafaelContas);
+  $('familia-rafael-comprometido').textContent = BRL(r.rafaelComprometido);
+  $('familia-rafael-sobra').textContent = BRL(r.rafaelSobra);
+  $('familia-rafael-sobra').style.color = r.rafaelSobra >= 0 ? 'var(--verde)' : 'var(--vermelho)';
+  $('familia-rafael-fonte').textContent = r.qtdSalarios
+    ? `Automático: ${r.descricoesSalario.join(' + ')}, mês de referência ${nomeMesFamilia(r.mesRef)}. 13º não entra como salário do mês.`
+    : `Nenhum salário lançado em ${nomeMesFamilia(r.mesRef)}. Escolha outro mês ou lance o salário em Transações.`;
+  $('familia-ana-sobra').textContent = r.anaVazia ? 'Aguardando' : BRL(r.anaSobra);
+  $('familia-ana-sobra').style.color = r.anaVazia ? 'var(--txt3)' : (r.anaSobra >= 0 ? 'var(--verde)' : 'var(--vermelho)');
+  $('familia-ana-aviso').textContent = r.anaVazia
+    ? 'Aguardando o contracheque ou os valores dela. Nada é inventado: enquanto estiver vazio, o total da casa mostra só o Rafael.'
+    : 'Valores dela salvos no seu Firestore. Para corrigir, altere e toque em Salvar de novo.';
+  const maior = Math.max(r.rafaelSalario, r.anaSalario, r.entraCasa, 1);
+  const barra = (nome, valor, cor, texto) =>
+    `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>${nome}</span><strong>${texto}</strong></div><div style="background:var(--bg2,#eee);border-radius:6px;height:22px;overflow:hidden"><div style="width:${Math.max(0, valor / maior * 100).toFixed(1)}%;background:${cor};height:100%"></div></div></div>`;
+  $('familia-grafico').innerHTML =
+    barra('Rafael', r.rafaelSalario, 'var(--azul)', BRL(r.rafaelSalario))
+    + barra('Ana Cristina', r.anaSalario, 'var(--laranja)', r.anaVazia ? 'Aguardando valor dela' : BRL(r.anaSalario))
+    + barra('Total que entra na casa', r.entraCasa, 'var(--verde)', BRL(r.entraCasa));
+  $('familia-ana-emprestimos-total').textContent = BRL(r.anaEmprestimos);
+  $('familia-ana-contas-total').textContent = BRL(r.anaContasPendentes);
+  $('familia-ana-comprometido-total').textContent = BRL(r.anaComprometidoDetalhe);
+  renderAnaEmprestimos(r);
+  renderAnaContas(r);
+  renderAnaContracheques();
+  $('familia-fonte').textContent =
+    `Mês de referência: ${nomeMesFamilia(r.mesRef)}. Lado Rafael automático do salário líquido lançado, das dívidas que contam e das contas a pagar pendentes do mês. Lado Ana Cristina: salário do contracheque dela do mês ou valor manual, empréstimos e contas dela cadastrados abaixo, tudo separado do Rafael.`;
+}
+
+/* ─── FAMÍLIA: PARTES DA ANA CRISTINA (separadas do Rafael) ─── */
+const familiaEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ANA_SITUACOES = { ativa:'Ativa', vencida:'Vencida', negociacao:'Em negociação', prescrita:'Prescrita a confirmar', quitada:'Quitada' };
+const linhaAna = (esq, dir, botoes) =>
+  `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span>${esq}</span><span style="white-space:nowrap"><strong>${dir}</strong> ${botoes || ''}</span></div>`;
+const vazioAna = txt => `<p style="font-size:13px;color:var(--txt3);padding:10px 0">${txt}</p>`;
+
+function renderAnaEmprestimos(r) {
+  const el = $('ana-emp-lista'); if (!el) return;
+  const lista = [...AnaEmps].sort((a,b) => String(a.credor||'').localeCompare(String(b.credor||'')));
+  el.innerHTML = lista.length ? lista.map(e => linhaAna(
+    `<strong>${familiaEsc(e.credor || 'Sem credor')}</strong>${e.descricao ? ' — ' + familiaEsc(e.descricao) : ''} <span class="badge ${DONO_BADGE[donoAnaEmprestimo(e)]}">${familiaEsc(donoAnaEmprestimo(e))}</span><br><small style="color:var(--txt3)">${familiaEsc(ANA_SITUACOES[situacaoDivida(e)] || situacaoDivida(e))}${e.parcelasRestantes ? ' · faltam ' + familiaEsc(e.parcelasRestantes) + ' parcelas' : ''}${dividaConta(e) ? '' : ' · fora do comprometido'}</small>`,
+    BRL(e.valorParcela) + '/mês',
+    `<button class="btn btn-outline btn-xs" onclick="editarAnaEmprestimo('${e.id}')">✏️</button> <button class="btn btn-danger btn-xs" onclick="excluirAnaEmprestimo('${e.id}')">🗑️</button>`
+  )).join('') : vazioAna('Nenhum empréstimo dela cadastrado ainda. Adicione um por um no formulário acima, quando tiver os dados dela.');
+  if ($('ana-emp-total')) $('ana-emp-total').textContent = BRL(r ? r.anaEmprestimos : 0);
+}
+window.salvarAnaEmprestimo = async () => {
+  if (!uid) { toast('Entre na conta para salvar.', 'error'); return; }
+  const credor = $('ana-emp-credor').value.trim();
+  const parcela = parseFloat($('ana-emp-parcela').value);
+  if (!credor) { toast('Informe o credor dela', 'error'); return; }
+  if (isNaN(parcela) || parcela < 0) { toast('Informe a parcela mensal dela', 'error'); return; }
+  const restantesTxt = $('ana-emp-restantes').value.trim();
+  const dados = {
+    credor, descricao: $('ana-emp-descricao').value.trim(),
+    valorParcela: parcela, situacao: $('ana-emp-situacao').value || 'ativa',
+    parcelasRestantes: restantesTxt === '' ? null : Math.max(0, parseInt(restantesTxt, 10) || 0),
+    dono: donoValido($('ana-emp-dono')?.value) || 'Ana Cristina',
+    atualizado: serverTimestamp(),
+  };
+  try {
+    if (anaEmpEditId) {
+      const atual = AnaEmps.find(x => x.id === anaEmpEditId);
+      const plano = planoTrocaDono('familia_ana_emprestimos', atual, dados.dono);
+      if (plano.acao === 'mover') {
+        await moverRegistroDono('familia_ana_emprestimos', anaEmpEditId, montarRegistroDestino(atual, dados, plano.colecaoDestino), plano.colecaoDestino);
+        toast('Empréstimo movido para o Rafael, na tela Dívidas!');
+      } else { await updateDoc(doc(db,'usuarios',uid,'familia_ana_emprestimos',anaEmpEditId), dados); toast('Empréstimo dela atualizado!'); }
+    }
+    else if (dados.dono === 'Rafael') { dados.criado = serverTimestamp(); const novo = montarRegistroDestino(null, dados, 'emprestimos'); await addDoc(col('emprestimos'), novo); toast('Empréstimo adicionado na tela Dívidas do Rafael!'); }
+    else { dados.criado = serverTimestamp(); await addDoc(col('familia_ana_emprestimos'), dados); toast('Empréstimo dela adicionado!'); }
+    cancelarEdicaoAnaEmprestimo();
+  } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+};
+window.editarAnaEmprestimo = (id) => {
+  const e = AnaEmps.find(x => x.id === id); if (!e) return;
+  anaEmpEditId = id;
+  $('ana-emp-credor').value = e.credor || '';
+  $('ana-emp-descricao').value = e.descricao || '';
+  $('ana-emp-parcela').value = e.valorParcela ?? '';
+  $('ana-emp-situacao').value = situacaoDivida(e);
+  $('ana-emp-restantes').value = e.parcelasRestantes ?? '';
+  if ($('ana-emp-dono')) $('ana-emp-dono').value = donoAnaEmprestimo(e);
+  $('ana-emp-salvar').textContent = '💾 Salvar alteração dela';
+  $('ana-emp-cancelar').style.display = '';
+  $('ana-emp-credor').scrollIntoView({ behavior:'smooth', block:'center' });
+};
+window.cancelarEdicaoAnaEmprestimo = () => {
+  anaEmpEditId = null;
+  ['ana-emp-credor','ana-emp-descricao','ana-emp-parcela','ana-emp-restantes'].forEach(i => { if ($(i)) $(i).value = ''; });
+  if ($('ana-emp-situacao')) $('ana-emp-situacao').value = 'ativa';
+  if ($('ana-emp-dono')) $('ana-emp-dono').value = 'Ana Cristina';
+  if ($('ana-emp-salvar')) $('ana-emp-salvar').textContent = '➕ Adicionar empréstimo dela';
+  if ($('ana-emp-cancelar')) $('ana-emp-cancelar').style.display = 'none';
+};
+window.excluirAnaEmprestimo = async (id) => {
+  const e = AnaEmps.find(x => x.id === id);
+  if (!confirm(`Excluir o empréstimo dela${e ? ' de ' + (e.credor || '') : ''}?`)) return;
+  try { await deleteDoc(doc(db,'usuarios',uid,'familia_ana_emprestimos',id)); if (anaEmpEditId === id) cancelarEdicaoAnaEmprestimo(); toast('Empréstimo dela excluído.'); }
+  catch (err) { toast('Erro ao excluir: ' + err.message, 'error'); }
+};
+
+function renderAnaContas(r) {
+  const el = $('ana-conta-lista'); if (!el) return;
+  const lista = [...AnaContas].sort((a,b) => String(b.vencimento||'').localeCompare(String(a.vencimento||'')));
+  el.innerHTML = lista.length ? lista.map(c => {
+    const paga = c.status === 'paga' || c.status === 'efetivada';
+    const [ano, mes, dia] = String(c.vencimento || '').split('-');
+    return linhaAna(
+      `<strong>${familiaEsc(c.descricao || 'Conta dela')}</strong><br><small style="color:var(--txt3)">Vencimento ${familiaEsc(dia)}/${familiaEsc(mes)}/${familiaEsc(ano)} · ${paga ? 'Paga' : 'Pendente'}</small>`,
+      BRL(c.valor),
+      `${paga ? '' : `<button class="btn btn-outline btn-xs" onclick="marcarAnaContaPaga('${c.id}')">✅ Paga</button> `}<button class="btn btn-outline btn-xs" onclick="editarAnaConta('${c.id}')">✏️</button> <button class="btn btn-danger btn-xs" onclick="excluirAnaConta('${c.id}')">🗑️</button>`
+    );
+  }).join('') : vazioAna('Nenhuma conta dela cadastrada ainda. Adicione no formulário acima, quando tiver as contas dela.');
+  if ($('ana-conta-total')) $('ana-conta-total').textContent = BRL(r ? r.anaContasPendentes : 0);
+}
+window.salvarAnaConta = async () => {
+  if (!uid) { toast('Entre na conta para salvar.', 'error'); return; }
+  const descricao = $('ana-conta-descricao').value.trim();
+  const valor = parseFloat($('ana-conta-valor').value);
+  const vencimento = $('ana-conta-vencimento').value;
+  if (!descricao) { toast('Informe a descrição da conta dela', 'error'); return; }
+  if (!valor || valor <= 0) { toast('Informe um valor válido', 'error'); return; }
+  if (!vencimento) { toast('Informe o vencimento', 'error'); return; }
+  const dados = { descricao, valor, vencimento, atualizado: serverTimestamp() };
+  try {
+    if (anaContaEditId) { await updateDoc(doc(db,'usuarios',uid,'familia_ana_contas',anaContaEditId), dados); toast('Conta dela atualizada!'); }
+    else { dados.status = 'pendente'; dados.criado = serverTimestamp(); await addDoc(col('familia_ana_contas'), dados); toast('Conta dela adicionada!'); }
+    cancelarEdicaoAnaConta();
+  } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+};
+window.editarAnaConta = (id) => {
+  const c = AnaContas.find(x => x.id === id); if (!c) return;
+  anaContaEditId = id;
+  $('ana-conta-descricao').value = c.descricao || '';
+  $('ana-conta-valor').value = c.valor ?? '';
+  $('ana-conta-vencimento').value = c.vencimento || '';
+  $('ana-conta-salvar').textContent = '💾 Salvar alteração dela';
+  $('ana-conta-cancelar').style.display = '';
+  $('ana-conta-descricao').scrollIntoView({ behavior:'smooth', block:'center' });
+};
+window.cancelarEdicaoAnaConta = () => {
+  anaContaEditId = null;
+  ['ana-conta-descricao','ana-conta-valor','ana-conta-vencimento'].forEach(i => { if ($(i)) $(i).value = ''; });
+  if ($('ana-conta-salvar')) $('ana-conta-salvar').textContent = '➕ Adicionar conta dela';
+  if ($('ana-conta-cancelar')) $('ana-conta-cancelar').style.display = 'none';
+};
+window.marcarAnaContaPaga = async (id) => {
+  try { await updateDoc(doc(db,'usuarios',uid,'familia_ana_contas',id), { status:'paga', atualizado: serverTimestamp() }); toast('Conta dela marcada como paga!'); }
+  catch (e) { toast('Erro: ' + e.message, 'error'); }
+};
+window.excluirAnaConta = async (id) => {
+  const c = AnaContas.find(x => x.id === id);
+  if (!confirm(`Excluir a conta dela${c ? ' ' + (c.descricao || '') : ''}?`)) return;
+  try { await deleteDoc(doc(db,'usuarios',uid,'familia_ana_contas',id)); if (anaContaEditId === id) cancelarEdicaoAnaConta(); toast('Conta dela excluída.'); }
+  catch (err) { toast('Erro ao excluir: ' + err.message, 'error'); }
+};
+
+function renderAnaContracheques() {
+  const el = $('ana-cc-lista'); if (!el) return;
+  const lista = [...AnaCcs].sort((a,b) => String(b.competencia||'').localeCompare(String(a.competencia||'')));
+  el.innerHTML = lista.length ? lista.map(c => {
+    const temArquivo = !!c.conteudoBase64;
+    const selo = temArquivo
+      ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">📎 Arquivo anexado</span>'
+      : '<span style="background:var(--bg2,#f3f4f6);color:var(--txt3);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">Sem arquivo</span>';
+    return `<div onclick="abrirAnaContracheque('${c.id}')" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--border,#e5e7eb);cursor:pointer" title="Clique para abrir o contracheque dela"><span><strong>${familiaEsc(nomeMesFamilia(c.competencia))}</strong> ${selo}<br><small style="color:var(--txt3)">${familiaEsc(c.nome || 'Sem arquivo anexado')}</small></span><span style="white-space:nowrap"><strong class="text-verde">${BRL(c.liquido)}</strong> <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();excluirAnaContracheque('${c.id}')">🗑️</button></span></div>`;
+  }).join('') : vazioAna('Nenhum contracheque dela cadastrado ainda. Anexe por mês no formulário acima, quando tiver o contracheque dela.');
+}
+window.salvarAnaContracheque = async () => {
+  if (!uid) { toast('Entre na conta para salvar.', 'error'); return; }
+  const competencia = $('ana-cc-mes').value;
+  const liquido = parseFloat($('ana-cc-liquido').value);
+  const file = $('ana-cc-arquivo').files && $('ana-cc-arquivo').files[0];
+  const status = $('ana-cc-status');
+  if (!/^\d{4}-\d{2}$/.test(competencia || '')) { toast('Informe o mês/ano do contracheque dela', 'error'); return; }
+  if (isNaN(liquido) || liquido < 0) { toast('Informe o líquido do mês dela', 'error'); return; }
+  if (file && file.size > CC_LIMITE_BYTES) {
+    if (status) status.textContent = `"${file.name}" passa de 700 KB (${Math.round(file.size/1024)} KB) e não foi anexado.`;
+    toast('Arquivo passa de 700 KB', 'error'); return;
+  }
+  if (file && !/^(application\/pdf|image\/)/.test(file.type || '') && !/\.(pdf|png|jpe?g|webp)$/i.test(file.name)) {
+    toast('Arquivo precisa ser PDF ou imagem', 'error'); return;
+  }
+  try {
+    const existente = AnaCcs.find(c => c.id === competencia);
+    const dados = { competencia, liquido, atualizado: serverTimestamp() };
+    if (file) {
+      dados.nome = file.name;
+      dados.tipoMime = file.type || 'application/pdf';
+      dados.tamanho = file.size;
+      dados.uploadEm = new Date().toISOString();
+      dados.conteudoBase64 = await lerArquivoBase64(file);
+    } else if (!existente) {
+      dados.nome = ''; dados.tipoMime = ''; dados.tamanho = 0; dados.conteudoBase64 = '';
+    }
+    await setDoc(doc(db,'usuarios',uid,'familia_ana_contracheques',competencia), dados, { merge: true });
+    $('ana-cc-arquivo').value = '';
+    if (status) status.textContent = `✅ Contracheque dela de ${nomeMesFamilia(competencia)} salvo${file ? ' com arquivo anexado' : ''}. O líquido desse mês alimenta o salário dela na junção.`;
+    toast('Contracheque dela salvo!');
+  } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+};
+window.abrirAnaContracheque = (id) => {
+  const c = AnaCcs.find(x => x.id === id);
+  if (!c || !c.conteudoBase64) { toast('Este mês dela ainda não tem arquivo anexado.', 'error'); return; }
+  const bin = atob(c.conteudoBase64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: c.tipoMime || 'application/pdf' }));
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+window.excluirAnaContracheque = async (id) => {
+  const c = AnaCcs.find(x => x.id === id);
+  if (!confirm(`Excluir o contracheque dela de ${c ? nomeMesFamilia(c.competencia) : id}?`)) return;
+  try { await deleteDoc(doc(db,'usuarios',uid,'familia_ana_contracheques',id)); toast('Contracheque dela excluído.'); }
+  catch (err) { toast('Erro ao excluir: ' + err.message, 'error'); }
+};
+
+window.renderFamilia = renderFamilia;
 
 /* ─── NAVEGAÇÃO ────────────────────────────────────────── */
 window.go = name => {
@@ -2549,6 +3260,11 @@ window.go = name => {
 
   // Salva a tela atual na URL — persiste no Ctrl+F5
   history.replaceState(null, '', `#${name}`);
+
+  if (name === 'contracheques') renderContracheques();
+  if (name === 'familia') renderFamilia();
+  if (name === 'rescisao') preencherRescisaoAutomatico();
+  if (name === 'simuladorir') preencherIRAutomatico();
 
   // Ao entrar no extrator: garante upload-zone visível e drag & drop ativo
   if (name === 'extrator') {
@@ -2567,7 +3283,7 @@ window.go = name => {
    ─────────────────────────────────────────────────── */
 function restaurarTela() {
   const telas = [
-    'resumo','contasapagar','transacoes','contas','cartoes','orcamentos',
+    'resumo','familia','contasapagar','transacoes','contracheques','contas','cartoes','orcamentos',
     'emprestimos','graficos','categorias','calendario',
     'simuladorir','rescisao','extrator','configuracoes'
   ];
@@ -2613,6 +3329,7 @@ window.abrirTransacao = (dados=null) => {
   if (dados?.contaId)  $('t-conta').value     = dados.contaId;
   $('modal-transacao-titulo').textContent = dados ? 'Editar Transação' : 'Nova Transação';
   openModal('modal-transacao');
+  atualizarComprovanteModal();
 };
 
 window.salvarTransacao = async () => {
@@ -2663,6 +3380,272 @@ window.setFiltroT = (el, tipo) => {
   filtroTipo = tipo; renderTransacoes();
 };
 
+
+/* ─── CONTRACHEQUES LANÇADOS ─────────────────────────────
+   Somente leitura das transações existentes. Não grava no
+   Firestore e não duplica receitas. */
+// [contracheques-inicio]
+function ehContrachequeLancado(t) {
+  if (!t || t.tipo !== 'receita') return false;
+  const texto = [t.descricao, t.catNome, t.obs, t.contaNome]
+    .filter(Boolean).join(' ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /(contracheque|salario|remuneracao|\bsesc\b|holerite)/.test(texto);
+}
+function filtrarContracheques(transacoes, ano) {
+  return (transacoes || [])
+    .filter(t => ehContrachequeLancado(t) && String(t.data || '').startsWith(String(ano)))
+    .sort((a,b) => String(a.data || '').localeCompare(String(b.data || '')));
+}
+// [contracheques-fim]
+function renderContracheques() {
+  const body = $('cc-body'); if (!body) return;
+  const select = $('cc-ano');
+  const anos = [...new Set(Ts.filter(ehContrachequeLancado)
+    .map(t => String(t.data || '').slice(0,4)).filter(a => /^\d{4}$/.test(a)))].sort().reverse();
+  const anoAtual = String(new Date().getFullYear());
+  if (!anos.includes(anoAtual)) anos.unshift(anoAtual);
+  const escolhido = select.value || anos[0] || anoAtual;
+  select.innerHTML = anos.map(a => `<option value="${a}"${a===escolhido?' selected':''}>${a}</option>`).join('');
+  const lista = filtrarContracheques(Ts, escolhido);
+  const total = lista.reduce((s,t) => s + (+t.valor || 0), 0);
+  $('cc-total').textContent = BRL(total);
+  $('cc-qtd').textContent = String(lista.length);
+  $('cc-media').textContent = BRL(lista.length ? total / lista.length : 0);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  body.innerHTML = lista.length ? lista.map(t => {
+    const [ano,mes,dia] = String(t.data || '').split('-');
+    const nomeMes = MESES[(+mes || 1) - 1] || '';
+    const detalhe = [t.catNome, t.contaNome].filter(Boolean).join(' / ') || '—';
+    const temArquivo = !!(CcArquivos[t.id] && CcArquivos[t.id].conteudoBase64);
+    const selo = temArquivo
+      ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">📎 Arquivo anexado</span>'
+      : '<span style="background:var(--bg2,#f3f4f6);color:var(--txt3);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">Sem arquivo</span>';
+    return `<tr onclick="abrirContrachequeArquivo('${t.id}')" style="cursor:pointer" title="Clique para abrir o contracheque"><td style="font-weight:700">${esc(nomeMes)} ${esc(ano)}</td><td>${esc(dia)}/${esc(mes)}/${esc(ano)}</td><td>${esc(t.descricao || 'Contracheque')}</td><td>${esc(detalhe)}</td><td>${selo}</td><td style="text-align:right;font-weight:700;color:var(--verde)">${BRL(t.valor)}</td></tr>`;
+  }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--txt3);padding:28px">Nenhum contracheque lançado em ${esc(escolhido)} foi reconhecido. Confira em Transações se a receita existe e se a descrição ou categoria traz contracheque, salário, remuneração ou SESC.</td></tr>`;
+}
+window.renderContracheques = renderContracheques;
+
+// [cc-arquivos-inicio]
+const CC_LIMITE_BYTES = 700 * 1024;
+function normalizarNomeCC(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function tipoContrachequeTexto(texto) {
+  const t = normalizarNomeCC(texto);
+  const eh13 = /(13\s*[oº°]?|decimo\s*terceiro)/.test(t);
+  if (eh13 && /(1\s*[aª]|primeira)/.test(t)) return '13-1';
+  if (eh13 && /(2\s*[aª]|segunda)/.test(t)) return '13-2';
+  if (eh13) return '13';
+  if (/(dissidio|complementar)/.test(t)) return 'complementar';
+  if (/ferias/.test(t)) return 'ferias';
+  return 'mensal';
+}
+function identificarContrachequeArquivo(nome) {
+  const t = normalizarNomeCC(nome);
+  let m = t.match(/(20\d\d)[-_./ ](0[1-9]|1[0-2])(?!\d)/);
+  let ano, mes;
+  if (m) { ano = m[1]; mes = m[2]; }
+  else {
+    m = t.match(/(?<![0-9])(0[1-9]|1[0-2])[-_./ ](20\d\d)(?!\d)/);
+    if (!m) return null;
+    mes = m[1]; ano = m[2];
+  }
+  return { competencia: ano + '-' + mes, ano, mes, tipo: tipoContrachequeTexto(t) };
+}
+function associarContrachequeArquivo(transacoes, ident) {
+  if (!ident) return null;
+  const doMes = (transacoes || []).filter(t => ehContrachequeLancado(t) && String(t.data || '').startsWith(ident.competencia));
+  if (!doMes.length) return null;
+  const exatos = doMes.filter(t => tipoContrachequeTexto(t.descricao) === ident.tipo);
+  if (exatos.length === 1) return exatos[0];
+  if (exatos.length > 1) return null;
+  // Folha mensal de um mês com uma única receita lançada (ex.: janeiro de férias)
+  if (ident.tipo === 'mensal' && doMes.length === 1) return doMes[0];
+  return null;
+}
+// [cc-arquivos-fim]
+
+let ccAlvoReceitaId = null;   // clique num mês sem arquivo: próximo anexo vai para ele
+let ccArquivoManual = null;   // arquivo único sem identificação, aguardando escolha do mês
+
+function ccStatus(html) {
+  const el = $('cc-upload-status'); if (!el) return;
+  el.innerHTML = html || '';
+  el.style.display = html ? 'block' : 'none';
+}
+window.abrirContrachequeArquivo = (receitaId) => {
+  const arq = CcArquivos[receitaId];
+  if (!arq || !arq.conteudoBase64) {
+    ccStatus('Este mês ainda não tem arquivo anexado. Escolha o PDF ou a imagem do contracheque para anexar agora.');
+    ccAlvoReceitaId = receitaId;
+    $('cc-file').click();
+    return;
+  }
+  const bin = atob(arq.conteudoBase64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: arq.tipoMime || 'application/pdf' }));
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+function lerArquivoBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+async function salvarContrachequeArquivo(file, receita, ident) {
+  const base64 = await lerArquivoBase64(file);
+  await setDoc(doc(db, 'usuarios', uid, 'contracheques_arquivos', receita.id), {
+    receitaId: receita.id,
+    nome: file.name,
+    tipoMime: file.type || 'application/pdf',
+    tamanho: file.size,
+    competencia: ident ? ident.competencia : String(receita.data || '').slice(0, 7),
+    tipoContracheque: ident ? ident.tipo : tipoContrachequeTexto(receita.descricao),
+    uploadEm: new Date().toISOString(),
+    criado: serverTimestamp(),
+    conteudoBase64: base64,
+  });
+}
+window.anexarContracheques = async (input) => {
+  const files = [...(input.files || [])];
+  input.value = '';
+  if (!files.length) return;
+  const alvo = ccAlvoReceitaId; ccAlvoReceitaId = null;
+  const ok = [], problemas = [];
+  for (const file of files) {
+    if (file.size > CC_LIMITE_BYTES) { problemas.push(`"${file.name}" passa de 700 KB (${Math.round(file.size/1024)} KB) e não foi anexado.`); continue; }
+    if (!/^(application\/pdf|image\/)/.test(file.type || '') && !/\.(pdf|png|jpe?g|webp)$/i.test(file.name)) {
+      problemas.push(`"${file.name}" não é PDF nem imagem e não foi anexado.`); continue;
+    }
+    let receita = null, ident = identificarContrachequeArquivo(file.name);
+    if (alvo && files.length === 1) receita = Ts.find(t => t.id === alvo) || null;
+    if (!receita) receita = associarContrachequeArquivo(Ts, ident);
+    if (!receita) {
+      if (files.length === 1) { mostrarAnexoManual(file); return; }
+      problemas.push(ident
+        ? `"${file.name}": não achei receita de salário de ${ident.mes}/${ident.ano} (${ident.tipo}) lançada, não associei chutando.`
+        : `"${file.name}": não identifiquei mês/ano pelo nome, não associei chutando.`);
+      continue;
+    }
+    try {
+      await salvarContrachequeArquivo(file, receita, ident);
+      ok.push(`"${file.name}" anexado em ${receita.descricao || receita.data}.`);
+    } catch (e) {
+      problemas.push(`"${file.name}" falhou ao salvar: ${e.message || e}`);
+    }
+  }
+  ccStatus([...ok, ...problemas].join('<br>'));
+  if (ok.length) toast(ok.length + ' contracheque(s) anexado(s)!');
+  renderContracheques();
+};
+function mostrarAnexoManual(file) {
+  ccArquivoManual = file;
+  const receitas = Ts.filter(ehContrachequeLancado)
+    .sort((a,b) => String(b.data || '').localeCompare(String(a.data || '')));
+  $('cc-manual-texto').textContent = `Não identifiquei o mês de "${file.name}" pelo nome. Escolha a qual contracheque lançado ele pertence:`;
+  $('cc-manual-receita').innerHTML = receitas.map(t => {
+    const [ano, mes] = String(t.data || '').split('-');
+    return `<option value="${t.id}">${MESES[(+mes||1)-1] || ''}/${ano} — ${String(t.descricao || '').replace(/[<>&"]/g,'')}</option>`;
+  }).join('');
+  $('cc-manual').style.display = 'block';
+}
+window.confirmarAnexoManual = async () => {
+  const file = ccArquivoManual; if (!file) return;
+  const receita = Ts.find(t => t.id === $('cc-manual-receita').value);
+  if (!receita) return;
+  if (file.size > CC_LIMITE_BYTES) { ccStatus(`"${file.name}" passa de 700 KB e não foi anexado.`); return; }
+  try {
+    await salvarContrachequeArquivo(file, receita, null);
+    ccStatus(`"${file.name}" anexado em ${receita.descricao || receita.data}.`);
+    toast('Contracheque anexado!');
+  } catch (e) { ccStatus(`Falhou ao salvar: ${e.message || e}`); }
+  cancelarAnexoManual();
+  renderContracheques();
+};
+window.cancelarAnexoManual = () => {
+  ccArquivoManual = null;
+  const el = $('cc-manual'); if (el) el.style.display = 'none';
+};
+
+// [tx-arquivos-inicio]
+/* ─── COMPROVANTES DAS TRANSAÇÕES ─────────────────────────
+   Coleção transacoes_arquivos: um documento por transação (id = id da
+   transação), campos transacaoId, nome, tipo, tamanho, dataUpload e
+   dados (base64). Limite de 700 KB por arquivo, igual ao dos contracheques. */
+const TX_LIMITE_BYTES = 700 * 1024;
+function comprovanteDaTransacao(transacaoId) {
+  const arq = TxArquivos[transacaoId];
+  return (arq && arq.dados) ? arq : null;
+}
+window.abrirComprovanteTransacao = (transacaoId) => {
+  const arq = comprovanteDaTransacao(transacaoId);
+  if (!arq) { toast('Este lançamento não tem comprovante anexado.', 'error'); return; }
+  const bin = atob(arq.dados);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: arq.tipo || 'image/jpeg' }));
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+window.abrirComprovanteDaEdicao = () => {
+  const id = $('t-id').value;
+  if (id) abrirComprovanteTransacao(id);
+};
+function atualizarComprovanteModal() {
+  const status = $('t-comp-status'); if (!status) return;
+  const ver = $('t-comp-ver'), anexar = $('t-comp-anexar');
+  const id = $('t-id') ? $('t-id').value : '';
+  const arq = id ? comprovanteDaTransacao(id) : null;
+  if (!id) {
+    status.textContent = 'Salve a transação primeiro para anexar o comprovante.';
+    if (ver) ver.style.display = 'none';
+    if (anexar) anexar.disabled = true;
+    return;
+  }
+  if (anexar) anexar.disabled = false;
+  if (arq) {
+    status.textContent = `📎 ${arq.nome || 'Comprovante'} (${Math.max(1, Math.round((arq.tamanho || 0) / 1024))} KB)`;
+    if (ver) ver.style.display = '';
+    if (anexar) anexar.textContent = '📎 Trocar comprovante';
+  } else {
+    status.textContent = 'Sem comprovante anexado';
+    if (ver) ver.style.display = 'none';
+    if (anexar) anexar.textContent = '📎 Anexar comprovante';
+  }
+}
+window.anexarComprovanteTransacao = async (input) => {
+  const file = input.files && input.files[0];
+  input.value = '';
+  const transacaoId = $('t-id').value;
+  if (!file || !transacaoId) return;
+  if (file.size > TX_LIMITE_BYTES) { toast(`"${file.name}" passa de 700 KB e não foi anexado.`, 'error'); return; }
+  if (!/^(application\/pdf|image\/)/.test(file.type || '') && !/\.(pdf|png|jpe?g|webp)$/i.test(file.name)) {
+    toast(`"${file.name}" não é PDF nem imagem e não foi anexado.`, 'error'); return;
+  }
+  try {
+    const base64 = await lerArquivoBase64(file);
+    await setDoc(doc(db, 'usuarios', uid, 'transacoes_arquivos', transacaoId), {
+      transacaoId,
+      nome: file.name,
+      tipo: file.type || 'application/octet-stream',
+      tamanho: file.size,
+      dataUpload: new Date().toISOString(),
+      criado: serverTimestamp(),
+      dados: base64,
+    });
+    toast('Comprovante anexado!');
+  } catch (e) {
+    toast('Erro ao anexar comprovante: ' + (e.message || e), 'error');
+  }
+  atualizarComprovanteModal();
+};
+// [tx-arquivos-fim]
+
 function renderTransacoes() {
   let ts = [...Ts];
   if (filtroTipo !== 'todos') ts = ts.filter(t => t.tipo===filtroTipo);
@@ -2697,6 +3680,7 @@ function renderTransacoes() {
       <td><span class="badge ${t.status==='efetivada'?'badge-verde':'badge-amarelo'}">${t.status}</span></td>
       <td style="text-align:right;font-weight:700;color:${cor}">${s} ${BRL(t.valor)}</td>
       <td style="white-space:nowrap">
+        ${(TxArquivos[t.id] && TxArquivos[t.id].dados) ? `<button class="btn btn-outline btn-xs" onclick="abrirComprovanteTransacao('${t.id}')" title="Abrir o comprovante deste lançamento">📎 Comprovante</button>` : ''}
         <button class="btn btn-outline btn-xs" onclick="editarTransacao('${t.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="excluirTransacao('${t.id}')">🗑️</button>
       </td></tr>`;
@@ -3124,6 +4108,7 @@ window.calcEmprestimo = () => {
 window.abrirEmprestimo = (d=null) => {
   $('emp-id').value         = d?.id||''; $('emp-descricao').value  = d?.descricao||'';
   $('emp-tipo').value       = d?.tipo||'consignado'; $('emp-total').value      = d?.total||'';
+  $('emp-dono').value       = donoEmprestimo(d);
   $('emp-taxa').value       = d?.taxa||''; $('emp-parcelas').value  = d?.parcelas||'';
   $('emp-vparcela').value   = d?.valorParcela||''; $('emp-dia-venc').value  = d?.diaVenc||'';
   $('emp-credor').value     = d?.credor||'';
@@ -3146,14 +4131,22 @@ window.salvarEmprestimo = async () => {
   const btn = document.querySelector('#modal-emprestimo .btn-primary');
   if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Salvando...'; }
   try {
-    const p = { descricao:desc, tipo:$('emp-tipo').value, total:parseFloat($('emp-total').value)||0,
+    const p = { descricao:desc, tipo:$('emp-tipo').value, dono:donoEmprestimo({ dono:$('emp-dono').value }), total:parseFloat($('emp-total').value)||0,
       taxa:parseFloat($('emp-taxa').value)||0, parcelas:parseInt($('emp-parcelas').value)||0,
       valorParcela:parseFloat($('emp-vparcela').value)||0, valorLiberado:parseFloat($('emp-valor-liberado').value)||0, valorFinanciado:parseFloat($('emp-valor-financiado').value)||0, cet:parseFloat($('emp-cet').value)||0, diaVenc:$('emp-dia-venc').value === '' ? null : parseInt($('emp-dia-venc').value),
       credor:$('emp-credor').value.trim(), ondeDesconta:$('emp-onde-desconta').value,
       situacao:$('emp-situacao').value||'ativa',
       parcelasRestantes: $('emp-parcelas-restantes').value === '' ? null : parseInt($('emp-parcelas-restantes').value),
       contaCred:$('emp-conta-cred').value, contaDeb:$('emp-conta-deb').value, atualizado:serverTimestamp() };
-    if (id) { await updateDoc(doc(db,'usuarios',uid,'emprestimos',id),p); toast('Dívida atualizada!'); }
+    if (id) {
+      const atual = Emps.find(e => e.id === id);
+      const plano = planoTrocaDono('emprestimos', atual, p.dono);
+      if (plano.acao === 'mover') {
+        await moverRegistroDono('emprestimos', id, montarRegistroDestino(atual, p, plano.colecaoDestino), plano.colecaoDestino);
+        toast('Dívida movida para ' + p.dono + '!');
+      } else { await updateDoc(doc(db,'usuarios',uid,'emprestimos',id),p); toast('Dívida atualizada!'); }
+    }
+    else if (p.dono === 'Ana Cristina') { p.criado=serverTimestamp(); await addDoc(col('familia_ana_emprestimos'),p); toast('Dívida criada na parte da Ana Cristina!'); }
     else    { p.criado=serverTimestamp(); await addDoc(col('emprestimos'),p); toast('Dívida criada!'); }
     closeModal('modal-emprestimo');
   } catch(e) { toast('Erro ao salvar: '+e.message,'error'); }
@@ -3165,7 +4158,47 @@ window.excluirEmprestimo = async id => {
   await deleteDoc(doc(db,'usuarios',uid,'emprestimos',id));
 };
 
+const DONOS_EMP = ['Rafael', 'Ana Cristina'];
+const donoValido = d => DONOS_EMP.includes(d) ? d : null;
+const donoEmprestimo = e => donoValido(e?.dono) || 'Rafael';
+const donoAnaEmprestimo = e => donoValido(e?.dono) || 'Ana Cristina';
+const DONO_BADGE = { 'Rafael':'badge-azul', 'Ana Cristina':'badge-verde' };
+const colecaoDoDono = dono => dono === 'Ana Cristina' ? 'familia_ana_emprestimos' : 'emprestimos';
+function planoMigracaoDono(e, donoPadrao) { return donoValido(e?.dono) ? null : donoPadrao; }
+function planoTrocaDono(colecaoAtual, atual, novoDono) {
+  const destino = colecaoDoDono(novoDono);
+  if (!atual) return { acao:'criar', colecaoDestino: destino };
+  return destino === colecaoAtual ? { acao:'atualizar', colecaoDestino: destino } : { acao:'mover', colecaoDestino: destino };
+}
+function montarRegistroDestino(atual, form, colecaoDestino) {
+  const base = { ...(atual || {}) }; delete base.id;
+  const registro = { ...base, ...(form || {}), dono: colecaoDestino === 'familia_ana_emprestimos' ? 'Ana Cristina' : 'Rafael' };
+  if (colecaoDestino === 'emprestimos') {
+    if (registro.total === undefined || registro.total === null) registro.total = 0;
+    if (registro.taxa === undefined || registro.taxa === null) registro.taxa = 0;
+    if (registro.parcelas === undefined || registro.parcelas === null) registro.parcelas = 0;
+    if (!registro.tipo) registro.tipo = 'pessoal';
+    if (registro.diaVenc === undefined) registro.diaVenc = null;
+  }
+  return registro;
+}
+const _donoMigrados = new Set();
+async function migrarDonoEmprestimos(lista, colecao, donoPadrao) {
+  for (const e of (lista || [])) {
+    const dono = planoMigracaoDono(e, donoPadrao);
+    const chave = colecao + '/' + e.id;
+    if (!dono || !e.id || _donoMigrados.has(chave)) continue;
+    _donoMigrados.add(chave);
+    try { await updateDoc(doc(db,'usuarios',uid,colecao,e.id), { dono }); }
+    catch (err) { _donoMigrados.delete(chave); console.warn('Migração do dono falhou:', colecao, e.id, err); }
+  }
+}
+async function moverRegistroDono(colecaoOrigem, id, registro, colecaoDestino) {
+  await addDoc(col(colecaoDestino), registro);
+  await deleteDoc(doc(db,'usuarios',uid,colecaoOrigem,id));
+}
 const TIPOS_EMP = { consignado:'📋 Consignado',pessoal:'👤 Pessoal',veiculo:'🚗 Veículo',imovel:'🏠 Imóvel' };
+const TIPOS_EMP_DETALHE = { consignado:'Consignado', pessoal:'Bancário Pessoal', veiculo:'Financiamento Veículo', imovel:'Financiamento Imóvel' };
 const SITUACAO_EMP = {
   ativa:      { label:'Ativa',                 classe:'badge-azul' },
   vencida:    { label:'Vencida',               classe:'badge-vermelho' },
@@ -3243,8 +4276,8 @@ function renderEmprestimos() {
     <div class="loan-card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
         <div>
-          <div style="font-weight:700;font-size:15px">${escHtml(e.descricao)}</div>
-          <div style="font-size:12px;color:var(--txt3);margin-top:2px">${TIPOS_EMP[e.tipo]||escHtml(e.tipo||'')}${e.credor ? ' · Credor: ' + escHtml(e.credor) : ''}</div>
+          <div style="font-weight:700;font-size:15px">${escHtml(e.descricao)} <span class="badge ${DONO_BADGE[donoEmprestimo(e)]}" style="margin-left:6px">${escHtml(donoEmprestimo(e))}</span></div>
+          <div style="font-size:12px;color:var(--txt3);margin-top:2px">${TIPOS_EMP_DETALHE[e.tipo]||escHtml(e.tipo||'')}${e.credor ? ' · Credor: ' + escHtml(e.credor) : ''}</div>
         </div>
         <div style="text-align:right">
           <div style="font-weight:800;font-size:18px;color:var(--vermelho)">${BRL(e.total)}</div>
@@ -3536,44 +4569,380 @@ const TIRPF = [
 ];
 const DEP_DED = 189.59;
 
+/* Tabela anual oficial da Receita Federal.
+   2025: exercício 2026. 2026: exercício 2027, com redução anual.
+   TIRPF acima continua mensal e só serve ao Leitor Contracheque. */
+// [irpf-anual-inicio]
+const IRPF_ANUAL = {
+  2025: {
+    faixas: [
+      {ate:28467.20, al:0,    ded:0},
+      {ate:33919.80, al:.075, ded:2135.04},
+      {ate:45012.60, al:.15,  ded:4679.03},
+      {ate:55976.16, al:.225, ded:8054.97},
+      {ate:Infinity, al:.275, ded:10853.78},
+    ],
+    dependente: 2275.08, educacaoPorPessoa: 3561.50,
+    descontoSimplificadoMax: 16754.34, reducaoAnual: false,
+  },
+  2026: {
+    faixas: [
+      {ate:29145.60, al:0,    ded:0},
+      {ate:33919.80, al:.075, ded:2185.92},
+      {ate:45012.60, al:.15,  ded:4729.91},
+      {ate:55976.16, al:.225, ded:8105.85},
+      {ate:Infinity, al:.275, ded:10904.66},
+    ],
+    dependente: 2275.08, educacaoPorPessoa: 3561.50,
+    descontoSimplificadoMax: 17640.00, reducaoAnual: true,
+  },
+};
+function impostoTabelaAnual(base, ano) {
+  const cfg = IRPF_ANUAL[ano] || IRPF_ANUAL[2026];
+  const faixa = cfg.faixas.find(f => base <= f.ate) || cfg.faixas[cfg.faixas.length - 1];
+  return Math.max(0, base * faixa.al - faixa.ded);
+}
+function reducaoIRPFAnual(rendimentos, imposto, ano) {
+  if (String(ano) !== '2026' || imposto <= 0) return 0;
+  if (rendimentos <= 60000) return Math.min(imposto, 2694.15);
+  if (rendimentos <= 88200) return Math.min(imposto, Math.max(0, 8429.73 - 0.095575 * rendimentos));
+  return 0;
+}
+function calcIRPFAnual(o) {
+  const ano = String(o.ano || 2026);
+  const cfg = IRPF_ANUAL[ano] || IRPF_ANUAL[2026];
+  const rend = Math.max(0, +o.rendimentos || 0);
+  const prev = Math.max(0, +o.previdencia || 0);
+  const saude = Math.max(0, +o.saude || 0);
+  const educInformada = Math.max(0, +o.educacao || 0);
+  const pessoasEducacao = Math.max(1, Math.floor(+o.pessoasEducacao || 1));
+  const educacao = Math.min(educInformada, cfg.educacaoPorPessoa * pessoasEducacao);
+  const dependentes = Math.max(0, Math.floor(+o.dependentes || 0));
+  const dedDependentes = dependentes * cfg.dependente;
+  const deducoesLegais = prev + saude + educacao + dedDependentes;
+  const baseLegal = Math.max(0, rend - deducoesLegais);
+  const descontoSimplificado = Math.min(rend * 0.20, cfg.descontoSimplificadoMax);
+  const baseSimplificada = Math.max(0, rend - descontoSimplificado);
+  const impostoLegalBruto = impostoTabelaAnual(baseLegal, ano);
+  const impostoSimplificadoBruto = impostoTabelaAnual(baseSimplificada, ano);
+  const reducaoLegal = reducaoIRPFAnual(rend, impostoLegalBruto, ano);
+  const reducaoSimplificada = reducaoIRPFAnual(rend, impostoSimplificadoBruto, ano);
+  const impostoLegal = Math.max(0, impostoLegalBruto - reducaoLegal);
+  const impostoSimplificado = Math.max(0, impostoSimplificadoBruto - reducaoSimplificada);
+  const irrf = Math.max(0, +o.irrf || 0);
+  return {ano, cfg, rend, prev, saude, educInformada, educacao, pessoasEducacao,
+    dependentes, dedDependentes, deducoesLegais, baseLegal, descontoSimplificado,
+    baseSimplificada, impostoLegalBruto, impostoSimplificadoBruto, reducaoLegal,
+    reducaoSimplificada, impostoLegal, impostoSimplificado, irrf,
+    saldoLegal: impostoLegal - irrf, saldoSimplificado: impostoSimplificado - irrf};
+}
+// [irpf-anual-fim]
+
+/* Pronto para copiar e colar na declaração: soma automática das
+   observações dos contracheques lançados, 13º separado como
+   tributação exclusiva, sem somar nos rendimentos comuns. */
+// [irpf-copiar-inicio]
+function normalizarIR(v) {
+  return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function parseValorIR(txt) {
+  const t = String(txt || '').trim();
+  if (!t) return 0;
+  if (t.includes(',')) return parseFloat(t.replace(/\./g, '').replace(',', '.')) || 0;
+  return parseFloat(t) || 0;
+}
+function fmtNumeroIR(v) {
+  return (+v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function extrairValorObsIR(obs, rotuloRegex) {
+  const texto = normalizarIR(obs);
+  const valor = '([0-9]{1,3}(?:\\.[0-9]{3})*(?:,[0-9]{2})|[0-9]+(?:[.,][0-9]{2})?)';
+  const m = texto.match(new RegExp(rotuloRegex + '[^0-9]{0,25}' + valor));
+  return m ? parseValorIR(m[1]) : 0;
+}
+function parseObsIRPF(obs) {
+  const plano = extrairValorObsIR(obs, 'unimed\\s+(?:basico|plano)');
+  const copart = extrairValorObsIR(obs, 'coparticipacao(?:\\s+unimed)?');
+  const unimed = (plano || copart) ? plano + copart
+    : (extrairValorObsIR(obs, 'unimed\\s+total') || extrairValorObsIR(obs, 'unimed'));
+  return {
+    proventos: extrairValorObsIR(obs, 'proventos'),
+    inss: extrairValorObsIR(obs, '\\binss\\b'),
+    irrf: extrairValorObsIR(obs, '(?:\\birrf\\b|imposto retido)'),
+    unimed,
+    prevComp: extrairValorObsIR(obs, 'previdencia complementar'),
+    diaria: extrairValorObsIR(obs, 'diaria(?:\\s+de\\s+viagem)?'),
+  };
+}
+function somarContrachequesIRPF(transacoes, ano) {
+  const receitas = (transacoes || []).filter(t => t && t.tipo === 'receita'
+    && String(t.data || '').startsWith(String(ano))
+    && /(salario|contracheque|remuneracao|\bsesc\b|holerite)/.test(normalizarIR([t.descricao, t.catNome].filter(Boolean).join(' '))));
+  const soma = {ano: String(ano), qtd: 0, qtd13: 0, meses: [], faltantes: [],
+    proventos: 0, inss: 0, irrf: 0, unimed: 0, prevComp: 0, diaria: 0,
+    decimoTotal: 0, decimoINSS: 0, decimoIRRF: 0, primeiraParcela13: 0, segundaParcela13: 0,
+    baseProvisoria: 0};
+  const meses = new Set();
+  for (const t of receitas) {
+    const d = normalizarIR(t.descricao);
+    const o = parseObsIRPF(t.obs || t.observacoes || '');
+    if (/(?:\b13\b|13o|decimo terceiro)/.test(d)) {
+      soma.qtd13++;
+      soma.decimoTotal += o.proventos || (+t.valor || 0);
+      soma.decimoINSS += o.inss;
+      soma.decimoIRRF += o.irrf;
+      if (/(1\s*[ªa]\s*parcela|primeira\s+parcela)/.test(d)) soma.primeiraParcela13 += (+t.valor || 0);
+      if (/(2\s*[ªa]\s*parcela|segunda\s+parcela)/.test(d)) soma.segundaParcela13 += (+t.valor || 0);
+      continue;
+    }
+    soma.qtd++;
+    meses.add(+String(t.data).slice(5, 7));
+    soma.proventos += o.proventos;
+    soma.inss += o.inss;
+    soma.irrf += o.irrf;
+    soma.unimed += o.unimed;
+    soma.prevComp += o.prevComp;
+    soma.diaria += o.diaria;
+  }
+  soma.meses = [...meses].sort((a, b) => a - b);
+  soma.faltantes = [1,2,3,4,5,6,7,8,9,10,11,12].filter(m => !meses.has(m));
+  soma.baseProvisoria = Math.max(0, soma.proventos - soma.diaria);
+  return soma;
+}
+function montarTextoDeclaracaoIR(d) {
+  const n = fmtNumeroIR;
+  const linhas = [
+    `DECLARAÇÃO IRPF — ano-calendário ${d.ano} (conferir com o informe oficial antes de entregar)`,
+    '',
+    'Ficha: Rendimentos tributáveis recebidos de pessoa jurídica',
+    `Fonte pagadora: SESC DF`,
+    `CNPJ da fonte pagadora: ${d.cnpj || '(preencher pelo informe oficial)'}`,
+    `Total de rendimentos: ${n(d.rendimentos)}`,
+    `Contribuição previdenciária oficial (INSS): ${n(d.inss)}`,
+    `Imposto retido na fonte (IRRF): ${n(d.irrf)}`,
+    `13º salário (tributação exclusiva na fonte, separado): ${n(d.decimoTotal)}`,
+  ];
+  if (d.decimoIRRF) linhas.push(`IRRF sobre o 13º: ${n(d.decimoIRRF)}`);
+  linhas.push('', 'Ficha: Pagamentos efetuados',
+    `Plano de saúde Unimed: ${n(d.unimed)}`);
+  if (d.saudeFora) linhas.push(`Saúde fora do contracheque (com recibo): ${n(d.saudeFora)}`);
+  linhas.push(`Previdência complementar: ${n(d.prevComp)} (confirmar se é PGBL; só PGBL deduz, até 12% da renda tributável)`,
+    `Educação: ${n(d.educacao)} (teto de ${n(3561.50)} por pessoa)`,
+    '', 'Ficha: Dependentes',
+    `Gustavo, filho (CPF preencher na declaração). Dedução anual por dependente: ${n(d.dependenteDeducao)}`,
+    '', 'Conferência dos contracheques lançados',
+    `Proventos brutos somados: ${n(d.proventos)}`,
+    `Diária de viagem a confirmar no informe: ${n(d.diaria)}`,
+    `Base provisória usada na simulação: ${n(d.baseProvisoria)}`,
+    '', 'Falta confirmar: ' + (d.faltaConfirmar && d.faltaConfirmar.length ? d.faltaConfirmar.join('; ') : 'nada pendente nesta lista') + '.',
+    'Aviso: conferir com o informe oficial de rendimentos antes de entregar. Simulação não substitui o informe.');
+  return linhas.join('\n');
+}
+// [irpf-copiar-fim]
+
+let irDeclaracaoCarregada = false;
+function carregarIRDeclaracao() {
+  if (irDeclaracaoCarregada) return;
+  irDeclaracaoCarregada = true;
+  try {
+    const salvo = JSON.parse(localStorage.getItem('irpf-declaracao') || '{}');
+    ['ir-cnpj','ir-saude-fora','ir-outras-rendas','ir-prevcomp-manual','ir-diaria-manual'].forEach(id => {
+      if (salvo[id] !== undefined && $(id)) $(id).value = salvo[id];
+    });
+  } catch (e) {}
+}
+window.salvarIRDeclaracao = () => {
+  try {
+    const salvo = {};
+    ['ir-cnpj','ir-saude-fora','ir-outras-rendas','ir-prevcomp-manual','ir-diaria-manual'].forEach(id => {
+      salvo[id] = $(id) ? $(id).value : '';
+    });
+    localStorage.setItem('irpf-declaracao', JSON.stringify(salvo));
+  } catch (e) {}
+};
+function dadosIRDeclaracao() {
+  carregarIRDeclaracao();
+  const ano = ($('ir-ano') && $('ir-ano').value) || '2026';
+  const soma = somarContrachequesIRPF(typeof Ts !== 'undefined' ? Ts : [], ano);
+  const saudeFora = Math.max(0, +($('ir-saude-fora')?.value) || 0);
+  const outrasRendas = Math.max(0, +($('ir-outras-rendas')?.value) || 0);
+  const prevComp = soma.prevComp || Math.max(0, +($('ir-prevcomp-manual')?.value) || 0);
+  const diaria = soma.diaria || Math.max(0, +($('ir-diaria-manual')?.value) || 0);
+  const baseProvisoria = Math.max(0, soma.proventos - diaria);
+  const cfg = IRPF_ANUAL[ano] || IRPF_ANUAL[2026];
+  const faltaConfirmar = [];
+  if (soma.faltantes.length) faltaConfirmar.push('contracheques de ' + soma.faltantes.map(m => MESES[m - 1]).join(', ') + ' de ' + ano);
+  if (soma.primeiraParcela13 && !soma.segundaParcela13) faltaConfirmar.push('2ª parcela do 13º');
+  faltaConfirmar.push('informe oficial de rendimentos de ' + ano);
+  if (!($('ir-cnpj')?.value || '').trim()) faltaConfirmar.push('CNPJ da fonte pagadora no informe');
+  if (!(+($('ir-educ')?.value) || 0)) faltaConfirmar.push('educação paga no ano');
+  if (!saudeFora) faltaConfirmar.push('saúde fora do contracheque com recibo, se houve');
+  if (!outrasRendas) faltaConfirmar.push('outras rendas fora do SESC, se houve');
+  if (diaria) faltaConfirmar.push('se a diária de viagem entra como isenta no informe');
+  faltaConfirmar.push('se a previdência complementar é PGBL');
+  return {...soma, diaria, baseProvisoria, saudeFora, outrasRendas, prevComp,
+    cnpj: ($('ir-cnpj')?.value || '').trim(),
+    educacao: Math.max(0, +($('ir-educ')?.value) || 0),
+    rendimentos: baseProvisoria + outrasRendas,
+    saudeTotal: soma.unimed + saudeFora,
+    dependenteDeducao: cfg.dependente, faltaConfirmar};
+}
+function escIR(v) {
+  return String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function linhaCopiarIR(rotulo, valor, nota) {
+  const texto = typeof valor === 'number' ? fmtNumeroIR(valor) : String(valor || '');
+  const exibido = typeof valor === 'number' ? BRL(valor) : escIR(texto);
+  const botao = texto
+    ? `<button class="btn btn-outline btn-sm" data-copiar="${escIR(texto)}" onclick="copiarValorIR(this)">Copiar</button>`
+    : '<span style="font-size:12px;color:var(--txt3)">preencher</span>';
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)">
+    <div style="font-size:13px;line-height:1.5">${rotulo}${nota ? `<br><small style="color:var(--txt3)">${nota}</small>` : ''}</div>
+    <div style="display:flex;align-items:center;gap:10px;white-space:nowrap"><strong style="font-size:14px">${exibido}</strong>${botao}</div></div>`;
+}
+function fichaIR(titulo, linhas) {
+  return `<h4 style="font-size:14px;margin:16px 0 4px">${titulo}</h4>${linhas.join('')}`;
+}
+window.renderIRCopiar = () => {
+  const bloco = $('ir-copiar-bloco');
+  if (!bloco) return;
+  const d = dadosIRDeclaracao();
+  const mesesTxt = d.meses.length ? d.meses.map(m => MESES[m - 1]).join(', ') : 'nenhum mês';
+  $('ir-copiar-aviso').innerHTML =
+    `<strong>Fonte:</strong> ${d.qtd} contracheque(s) comum(ns) lançado(s) de ${escIR(d.ano)} (${escIR(mesesTxt)}), somando as observações mês a mês` +
+    (d.qtd13 ? `, mais ${d.qtd13} lançamento(s) de 13º separados` : '') + '.<br>' +
+    (d.faltantes.length
+      ? `<strong>Ano parcial:</strong> faltam ${d.faltantes.map(m => MESES[m - 1]).join(', ')}. Os valores abaixo ainda vão mudar quando esses meses entrarem.<br>`
+      : '<strong>Ano completo</strong> nos contracheques lançados.<br>') +
+    `Proventos brutos ${BRL(d.proventos)}` +
+    (d.diaria ? ` menos diária de viagem a confirmar no informe ${BRL(d.diaria)}` : '') +
+    ` = base provisória da simulação <strong>${BRL(d.baseProvisoria)}</strong>. O 13º não entra nos rendimentos comuns.`;
+  bloco.innerHTML =
+    fichaIR('Ficha: Rendimentos tributáveis recebidos de pessoa jurídica', [
+      linhaCopiarIR('Fonte pagadora', 'SESC DF'),
+      linhaCopiarIR('CNPJ da fonte pagadora', d.cnpj, 'Não inventado: copie do informe oficial'),
+      linhaCopiarIR('Proventos brutos somados dos contracheques', d.proventos, 'Antes de tirar a diária a confirmar'),
+      linhaCopiarIR('Diária de viagem a confirmar no informe', d.diaria, 'Não tratar como tributável sem o informe'),
+      linhaCopiarIR('Total de rendimentos da fonte (base provisória)', d.baseProvisoria, 'Proventos brutos menos a diária a confirmar'),
+      linhaCopiarIR('Outras rendas tributáveis', d.outrasRendas, 'Campo editável acima, se houve renda fora do SESC'),
+      linhaCopiarIR('Total de rendimentos usado na simulação', d.rendimentos),
+      linhaCopiarIR('Contribuição previdenciária oficial (INSS)', d.inss),
+      linhaCopiarIR('Imposto retido na fonte (IRRF)', d.irrf),
+      linhaCopiarIR('13º salário, tributação exclusiva na fonte', d.decimoTotal,
+        d.primeiraParcela13 && !d.segundaParcela13
+          ? `Separado dos rendimentos comuns. Por enquanto só a 1ª parcela de ${BRL(d.primeiraParcela13)}; falta a 2ª parcela`
+          : 'Separado dos rendimentos comuns'),
+      ...(d.decimoIRRF ? [linhaCopiarIR('IRRF sobre o 13º', d.decimoIRRF)] : []),
+    ]) +
+    fichaIR('Ficha: Pagamentos efetuados', [
+      linhaCopiarIR('Plano de saúde Unimed', d.unimed, 'Somado das observações dos contracheques'),
+      linhaCopiarIR('Saúde fora do contracheque', d.saudeFora, 'Só com recibo. Remédio de farmácia, em regra, não deduz'),
+      linhaCopiarIR('Total de saúde', d.saudeTotal),
+      linhaCopiarIR('Previdência complementar', d.prevComp, 'Confirmar se é PGBL. Só PGBL deduz, até 12% da renda tributável'),
+      linhaCopiarIR('Educação', d.educacao, 'Teto de R$ 3.561,50 por pessoa. Campo no simulador acima'),
+    ]) +
+    fichaIR('Ficha: Dependentes', [
+      linhaCopiarIR('Gustavo, filho', 'Gustavo', 'CPF preencher na declaração, não guardado aqui'),
+      linhaCopiarIR('Dedução anual por dependente', d.dependenteDeducao, 'Quantidade de dependentes no simulador acima'),
+    ]) +
+    `<h4 style="font-size:14px;margin:16px 0 4px">O que falta confirmar</h4>
+     <ul style="font-size:13px;line-height:1.8;color:var(--txt2);padding-left:20px;margin:0">
+       ${d.faltaConfirmar.map(f => `<li>${escIR(f)}</li>`).join('')}
+     </ul>
+     <p style="font-size:12px;color:var(--txt3);line-height:1.7;margin-top:12px">⚠️ Confira cada valor com o informe oficial de rendimentos antes de entregar a declaração. Esta simulação não substitui o informe.</p>`;
+};
+window.preencherIRAutomatico = () => {
+  if (!$('ir-rend')) return;
+  const d = dadosIRDeclaracao();
+  const preencher = (id, valor) => {
+    const el = $(id); if (!el || !(valor > 0)) return;
+    const txt = valor.toFixed(2);
+    if (!el.value || el.value === el.dataset.autoValor) { el.value = txt; el.dataset.autoValor = txt; }
+  };
+  preencher('ir-rend', d.rendimentos);
+  preencher('ir-prev', d.inss);
+  preencher('ir-sau', d.saudeTotal);
+  preencher('ir-irrf', d.irrf);
+  const dep = $('ir-dep');
+  if (dep && (!dep.value || dep.value === '0' || dep.value === dep.dataset.autoValor)) {
+    dep.value = '1'; dep.dataset.autoValor = '1';
+  }
+  renderIRCopiar();
+  calcIR();
+};
+function copiarTextoIR(texto, btn) {
+  const confirmar = () => {
+    if (btn) {
+      const original = btn.textContent;
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = original; }, 1600);
+    }
+    toast('Copiado para colar na declaração.');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(confirmar).catch(() => copiarTextoIRFallback(texto, confirmar));
+  } else copiarTextoIRFallback(texto, confirmar);
+}
+function copiarTextoIRFallback(texto, confirmar) {
+  const ta = document.createElement('textarea');
+  ta.value = texto;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); confirmar(); }
+  catch (e) { toast('Não consegui copiar. Selecione o valor e copie manualmente.', 'error'); }
+  ta.remove();
+}
+window.copiarValorIR = btn => copiarTextoIR(btn.dataset.copiar || '', btn);
+window.copiarTudoIR = btn => copiarTextoIR(montarTextoDeclaracaoIR(dadosIRDeclaracao()), btn);
+
 window.calcIR = () => {
-  const rend = +$('ir-rend').value||0, prev  = +$('ir-prev').value||0;
-  const sau  = +$('ir-sau').value||0,  educ  = +$('ir-educ').value||0;
-  const dep  = +$('ir-dep').value||0,  irrf  = +$('ir-irrf').value||0;
-
-  const ded1 = prev + sau + educ + (dep*DEP_DED);
-  const b1   = Math.max(0, rend-ded1);
-  const calc = b => { for(const f of TIRPF) if(b<=f.ate) return Math.max(0,b*f.al-f.ded); return 0; };
-  const imp1 = calc(b1);
-
-  const dsim = Math.min(rend*.20, 16754.34);
-  const b2   = Math.max(0, rend-dsim);
-  const imp2 = calc(b2);
-
-  const r1 = imp1-irrf, r2 = imp2-irrf;
-  const melhor = r1<=r2 ? {r:r1,mod:'Deduções Legais'} : {r:r2,mod:'Desconto Simplificado'};
-
-  $('ir-base').textContent = BRL(b1);
-  $('ir-simp').textContent = BRL(dsim);
-  $('ir-imp1').textContent = BRL(imp1);
-  $('ir-imp2').textContent = BRL(imp2);
+  const ano = $('ir-ano').value || '2026';
+  const r = calcIRPFAnual({
+    ano, rendimentos: $('ir-rend').value, previdencia: $('ir-prev').value,
+    saude: $('ir-sau').value, educacao: $('ir-educ').value,
+    pessoasEducacao: $('ir-educ-pessoas').value,
+    dependentes: $('ir-dep').value, irrf: $('ir-irrf').value,
+  });
+  const melhor = r.saldoLegal <= r.saldoSimplificado
+    ? {r:r.saldoLegal, mod:'Deduções Legais'}
+    : {r:r.saldoSimplificado, mod:'Desconto Simplificado'};
+  $('ir-base').textContent = BRL(r.baseLegal);
+  $('ir-simp').textContent = BRL(r.descontoSimplificado);
+  $('ir-imp1').textContent = BRL(r.impostoLegal);
+  $('ir-imp2').textContent = BRL(r.impostoSimplificado);
   const elR = $('ir-resultado');
-  elR.textContent  = (melhor.r<0?'↩ Restituir: ':'↳ A pagar: ') + BRL(Math.abs(melhor.r));
-  elR.style.color  = melhor.r<0?'var(--verde)':'var(--vermelho)';
+  elR.textContent = (melhor.r < 0 ? '↩ Restituir: ' : '↳ A pagar: ') + BRL(Math.abs(melhor.r));
+  elR.style.color = melhor.r < 0 ? 'var(--verde)' : 'var(--vermelho)';
   $('ir-modelo').textContent = `Opção mais vantajosa: ${melhor.mod}`;
+  $('ir-detalhe').innerHTML =
+    `Deduções legais: previdência ${BRL(r.prev)} + saúde ${BRL(r.saude)} + educação aceita ${BRL(r.educacao)}` +
+    (r.educInformada > r.educacao ? `, cortada do total informado de ${BRL(r.educInformada)} pelo teto de ${BRL(r.cfg.educacaoPorPessoa)} por pessoa` : '') +
+    ` + dependentes ${BRL(r.dedDependentes)} = <strong>${BRL(r.deducoesLegais)}</strong>.<br>` +
+    `Base simplificada: ${BRL(r.rend)} − desconto de 20% limitado a ${BRL(r.cfg.descontoSimplificadoMax)} = <strong>${BRL(r.baseSimplificada)}</strong>.` +
+    (r.reducaoLegal || r.reducaoSimplificada
+      ? `<br>Redução anual de 2026 aplicada: legais ${BRL(r.reducaoLegal)}; simplificado ${BRL(r.reducaoSimplificada)}.`
+      : '');
+  renderIRCopiar();
+  buildIRTable();
 };
 
 function buildIRTable() {
-  const rows = [
-    {f:'Até R$ 2.259,20',     al:'Isento', d:'—'},
-    {f:'R$ 2.259,21–2.826,65',al:'7,5%',   d:'R$ 169,44'},
-    {f:'R$ 2.826,66–3.751,05',al:'15%',    d:'R$ 381,44'},
-    {f:'R$ 3.751,06–4.664,68',al:'22,5%',  d:'R$ 662,77'},
-    {f:'Acima de R$ 4.664,68', al:'27,5%',  d:'R$ 896,00'},
-  ];
+  const ano = $('ir-ano')?.value || '2026';
+  const cfg = IRPF_ANUAL[ano] || IRPF_ANUAL[2026];
+  const fmt = v => v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  let anterior = 0;
+  const rows = cfg.faixas.map(f => {
+    const faixa = f.ate === Infinity ? `Acima de R$ ${fmt(anterior)}` :
+      (anterior === 0 ? `Até R$ ${fmt(f.ate)}` : `R$ ${fmt(anterior + 0.01)}–${fmt(f.ate)}`);
+    anterior = f.ate;
+    return {faixa, al: f.al === 0 ? 'Isento' : `${(f.al*100).toLocaleString('pt-BR')}%`,
+      ded: f.ded ? `R$ ${fmt(f.ded)}` : '—'};
+  });
+  $('ir-tabela-titulo').textContent = `Tabela Progressiva Anual IRPF — ano-calendário ${ano}`;
   $('ir-tabela').innerHTML = `
-    <thead><tr><th>Base de Cálculo Mensal</th><th>Alíquota</th><th>Parcela a Deduzir</th></tr></thead>
-    <tbody>${rows.map((r,i)=>`<tr><td>${r.f}</td><td style="font-weight:700;color:${i===0?'var(--verde)':'var(--vermelho)'};text-align:center">${r.al}</td><td style="text-align:center">${r.d}</td></tr>`).join('')}</tbody>`;
+    <thead><tr><th>Base de Cálculo Anual</th><th>Alíquota</th><th>Parcela a Deduzir</th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr><td>${r.faixa}</td><td style="font-weight:700;color:${i===0?'var(--verde)':'var(--vermelho)'};text-align:center">${r.al}</td><td style="text-align:center">${r.ded}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ════════════════════════════════════════════════════════
