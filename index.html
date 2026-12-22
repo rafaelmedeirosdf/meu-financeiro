@@ -2589,6 +2589,7 @@ async function initUser() {
     {nome:'Mercado',tipo:'despesa',cor:'#14B8A6'},{nome:'Roupas',tipo:'despesa',cor:'#F59E0B'},
     {nome:'Serviços',tipo:'despesa',cor:'#6366F1'},{nome:'Outros',tipo:'despesa',cor:'#94A3B8'},
     {nome:'Salário',tipo:'receita',cor:'#22C55E'},{nome:'Freelance',tipo:'receita',cor:'#34D399'},
+    {nome:'Marketplace',tipo:'receita',cor:'#A855F7'},
     {nome:'Investimentos',tipo:'receita',cor:'#F9A825'},{nome:'Outros',tipo:'receita',cor:'#6B7280'},
   ];
   await Promise.all(pad.map(c => addDoc(col('categorias'), {...c, criado: serverTimestamp()})));
