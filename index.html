@@ -277,6 +277,8 @@ input, select, textarea { font-family: var(--font); }
   transition: all var(--t);
 }
 .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.kpi-click { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.kpi-click:active { transform: scale(.99); }
 .kpi-card::after {
   content: ''; position: absolute; right: -20px; bottom: -20px;
   width: 80px; height: 80px; border-radius: 50%;
@@ -836,6 +838,12 @@ textarea { resize: vertical; min-height: 80px; }
   .form-row, .form-row-3 { grid-template-columns: 1fr; }
   .view { padding: 14px 12px; }
   .kpi-value { font-size: 20px; }
+  .kpi-card { padding: 16px; min-height: 92px; }
+  .chips-row { flex-wrap: wrap; }
+  #t-filtro-mes { margin-left: 0 !important; }
+  #t-filtro-busca { width: 100% !important; }
+  table { font-size: 12.5px; }
+  thead th, tbody td { padding: 8px; }
   .modal { border-radius: var(--r); }
   #toast { bottom: 12px; right: 12px; left: 12px; max-width: none; }
 }
@@ -990,6 +998,7 @@ textarea { resize: vertical; min-height: 80px; }
           <div class="sb-user-email" id="sb-email"></div>
         </div>
       </div>
+      <div style="font-size:11px;color:var(--sb-t);margin-top:10px">Versão 22/12/2026 · cartões do Resumo clicáveis</div>
       <button class="btn btn-ghost btn-sm btn-full" style="margin-top:10px;justify-content:center;color:var(--sb-t);border-color:rgba(255,255,255,.1)" onclick="doLogout()">Sair da conta</button>
     </div>
   </nav>
@@ -1041,13 +1050,13 @@ textarea { resize: vertical; min-height: 80px; }
 
       <!-- KPIs -->
       <div class="grid grid-4" style="margin-bottom:20px">
-        <div class="kpi-card" id="kpi-card-receitas" style="border-left-color:var(--verde);cursor:pointer" role="button" tabindex="0" title="Ver todas as receitas do mês" onclick="abrirReceitasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirReceitasDoMes();}">
+        <div class="kpi-card kpi-click" id="kpi-card-receitas" style="border-left-color:var(--verde);cursor:pointer" role="button" tabindex="0" title="Ver todas as receitas do mês" onclick="abrirReceitasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirReceitasDoMes();}">
           <span class="kpi-icon">💰</span>
           <div class="kpi-label">Receitas do Mês</div>
           <div class="kpi-value text-verde" id="kpi-receitas">R$ 0,00</div>
           <div class="kpi-sub" id="kpi-rec-qtd">0 lançamentos · toque para ver</div>
         </div>
-        <div class="kpi-card" id="kpi-card-despesas" style="border-left-color:var(--vermelho);cursor:pointer" role="button" tabindex="0" title="Ver todas as despesas do mês" onclick="abrirDespesasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirDespesasDoMes();}">
+        <div class="kpi-card kpi-click" id="kpi-card-despesas" style="border-left-color:var(--vermelho);cursor:pointer" role="button" tabindex="0" title="Ver todas as despesas do mês" onclick="abrirDespesasDoMes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirDespesasDoMes();}">
           <span class="kpi-icon">💸</span>
           <div class="kpi-label">Despesas do Mês</div>
           <div class="kpi-value text-vermelho" id="kpi-despesas">R$ 0,00</div>
@@ -3260,6 +3269,9 @@ window.go = name => {
   if (view) view.classList.add('active');
   document.querySelector(`.nav-item[onclick="go('${name}')"]`)?.classList.add('active');
   closeSidebar();
+  window.scrollTo(0, 0);
+  const mainEl = document.getElementById('main');
+  if (mainEl) mainEl.scrollTop = 0;
 
   // Salva a tela atual na URL — persiste no Ctrl+F5
   history.replaceState(null, '', `#${name}`);
