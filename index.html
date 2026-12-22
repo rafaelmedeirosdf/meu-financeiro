@@ -2392,6 +2392,7 @@ let uid = null;
 let mesCurrent = new Date();
 let calData    = new Date();
 let filtroTipo = 'todos';
+let agruparPorCategoria = false;
 let extDadosCalc = null;
 
 /* ─── CACHE DE DADOS ───────────────────────────────────── */
@@ -3377,17 +3378,31 @@ window.excluirTransacao = async id => {
 window.setFiltroT = (el, tipo) => {
   document.querySelectorAll('#view-transacoes .chip').forEach(c => c.classList.remove('active'));
   el.classList.add('active');
+  agruparPorCategoria = false;
   filtroTipo = tipo; renderTransacoes();
 };
 
 // [dashboard-receitas-inicio]
 // Clique nos cartões "Receitas do Mês" e "Despesas do Mês" do Dashboard:
-// abre a tela de Transações já filtrada naquele tipo, no mês exibido.
+// abre a tela de Transações já filtrada naquele tipo, no mês exibido,
+// com a lista agrupada por categoria e o total de cada categoria.
+function agruparTransacoesPorCategoria(transacoes) {
+  const grupos = new Map();
+  for (const t of transacoes || []) {
+    const nome = t.catNome || 'Sem categoria';
+    if (!grupos.has(nome)) grupos.set(nome, { nome, cor: t.catCor || '#94A3B8', itens: [], total: 0 });
+    const g = grupos.get(nome);
+    g.itens.push(t);
+    g.total += (+t.valor || 0);
+  }
+  return [...grupos.values()].sort((a, b) => b.total - a.total);
+}
 function abrirTransacoesDoMes(tipo) {
   const campoMes = $('t-filtro-mes');
   if (campoMes) campoMes.value = mesStr(mesCurrent);
   const busca = $('t-filtro-busca');
   if (busca) busca.value = '';
+  agruparPorCategoria = true;
   filtroTipo = tipo;
   document.querySelectorAll('#view-transacoes .chip').forEach(c =>
     c.classList.toggle('active', c.getAttribute('onclick') === `setFiltroT(this,'${tipo}')`));
@@ -3683,7 +3698,7 @@ function renderTransacoes() {
       <p>Clique em "+ Nova Transação" para começar</p>
     </div></td></tr>`; return;
   }
-  b.innerHTML = ts.map(t => {
+  const linhaTransacao = t => {
     const isRec = t.tipo==='receita', isDesp = t.tipo==='despesa';
     const cl  = isRec?'badge-verde':isDesp?'badge-vermelho':'badge-azul';
     const cor = isRec?'var(--verde)':isDesp?'var(--vermelho)':'var(--azul)';
@@ -3703,7 +3718,21 @@ function renderTransacoes() {
         <button class="btn btn-outline btn-xs" onclick="editarTransacao('${t.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="excluirTransacao('${t.id}')">🗑️</button>
       </td></tr>`;
-  }).join('');
+  };
+  if (agruparPorCategoria && (filtroTipo === 'receita' || filtroTipo === 'despesa')) {
+    const sinal = filtroTipo === 'receita' ? '+' : '-';
+    const corTotal = filtroTipo === 'receita' ? 'var(--verde)' : 'var(--vermelho)';
+    b.innerHTML = agruparTransacoesPorCategoria(ts).map(g => `
+      <tr><td colspan="8" style="background:var(--bg-alt);font-weight:700">
+        <span style="display:inline-flex;align-items:center;gap:5px">
+          <span class="color-dot" style="background:${g.cor}"></span>${g.nome}
+        </span>
+        <span style="color:var(--txt3);font-weight:600"> · ${g.itens.length} lançamento${g.itens.length !== 1 ? 's' : ''}</span>
+        <span style="float:right;color:${corTotal}">${sinal} ${BRL(g.total)}</span>
+      </td></tr>` + g.itens.map(linhaTransacao).join('')).join('');
+  } else {
+    b.innerHTML = ts.map(linhaTransacao).join('');
+  }
 }
 
 /* ════════════════════════════════════════════════════════
